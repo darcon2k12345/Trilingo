@@ -1,0 +1,17 @@
+<svg width="32" height="24" viewBox="0 0 32 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g clip-path="url(#clip_cn)">
+    <rect width="32" height="24" fill="#DE2910"/>
+    <!-- Large star -->
+    <path d="M6.4 3.4L7.23 5.95H9.91L7.74 7.53L8.57 10.08L6.4 8.5L4.23 10.08L5.06 7.53L2.89 5.95H5.57L6.4 3.4Z" fill="#FFDE00"/>
+    <!-- Four smaller stars -->
+    <path d="M11.6 2.1L11.88 2.95H12.77L12.05 3.47L12.32 4.32L11.6 3.8L10.88 4.32L11.15 3.47L10.43 2.95H11.32L11.6 2.1Z" fill="#FFDE00"/>
+    <path d="M13.7 4.4L13.98 5.25H14.87L14.15 5.77L14.42 6.62L13.7 6.1L12.98 6.62L13.25 5.77L12.53 5.25H13.42L13.7 4.4Z" fill="#FFDE00"/>
+    <path d="M13.7 7.6L13.98 8.45H14.87L14.15 8.97L14.42 9.82L13.7 9.3L12.98 9.82L13.25 8.97L12.53 8.45H13.42L13.7 7.6Z" fill="#FFDE00"/>
+    <path d="M11.6 10.0L11.88 10.85H12.77L12.05 11.37L12.32 12.22L11.6 11.7L10.88 12.22L11.15 11.37L10.43 10.85H11.32L11.6 10.0Z" fill="#FFDE00"/>
+  </g>
+  <defs>
+    <clipPath id="clip_cn">
+      <rect width="32" height="24" fill="white"/>
+    </clipPath>
+  </defs>
+</svg>

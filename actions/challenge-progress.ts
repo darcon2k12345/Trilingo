@@ -1,88 +1,68 @@
 "use server";
 
-import { auth } from "@clerk/nextjs";
-import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
-import db from "@/db/drizzle";
-import { getUserProgress, getUserSubscription } from "@/db/queries";
-import { challengeProgress, challenges, userProgress } from "@/db/schema";
+import { MAX_HEARTS, XP_PER_CHALLENGE } from "@/constants";
+import { getSessionUserId } from "@/lib/auth";
+import { findChallengeById } from "@/lib/curriculum";
+import { ensureStoredUser, todayDateString, updateStoredUser } from "@/lib/local-store";
 
-export const upsertChallengeProgress = async (challengeId: number) => {
-  const { userId } = await auth();
+export const upsertChallengeProgress = async (
+  challengeId: number,
+  bonusXp = 0
+) => {
+  const userId = getSessionUserId();
+  const user = ensureStoredUser(userId);
+  const found = findChallengeById(challengeId);
 
-  if (!userId) {
-    throw new Error("Unauthorized"); 
-  }
-
-  const currentUserProgress = await getUserProgress();
-  const userSubscription = await getUserSubscription();
-
-  if (!currentUserProgress) {
-    throw new Error("User progress not found");
-  }
-
-  const challenge = await db.query.challenges.findFirst({
-    where: eq(challenges.id, challengeId)
-  });
-
-  if (!challenge) {
+  if (!found) {
     throw new Error("Challenge not found");
   }
 
-  const lessonId = challenge.lessonId;
+  const isPractice = user.completedChallengeIds.includes(challengeId);
 
-  const existingChallengeProgress = await db.query.challengeProgress.findFirst({
-    where: and(
-      eq(challengeProgress.userId, userId),
-      eq(challengeProgress.challengeId, challengeId),
-    ),
-  });
-
-  const isPractice = !!existingChallengeProgress;
-
-  if (
-    currentUserProgress.hearts === 0 && 
-    !isPractice && 
-    !userSubscription?.isActive
-  ) {
-    return { error: "hearts" };
+  if (user.hearts === 0 && !isPractice && !user.isPro) {
+    return { error: "hearts" as const };
   }
 
-  if (isPractice) {
-    await db.update(challengeProgress).set({
-      completed: true,
-    })
-    .where(
-      eq(challengeProgress.id, existingChallengeProgress.id)
+  const today = todayDateString();
+  const gainedXp = XP_PER_CHALLENGE + Math.max(0, Math.min(bonusXp, 20));
+
+  updateStoredUser(userId, (u) => {
+    const completedSet = new Set(u.completedChallengeIds);
+    const wasLessonComplete = found.lesson.challenges.every((ch) =>
+      completedSet.has(ch.id)
+    );
+    completedSet.add(challengeId);
+    const isLessonNowComplete = found.lesson.challenges.every((ch) =>
+      completedSet.has(ch.id)
     );
 
-    await db.update(userProgress).set({
-      hearts: Math.min(currentUserProgress.hearts + 1, 5),
-      points: currentUserProgress.points + 10,
-    }).where(eq(userProgress.userId, userId));
+    const nextStreak =
+      u.lastActiveDate === today
+        ? Math.max(1, u.streak)
+        : u.streak + 1;
 
-    revalidatePath("/learn");
-    revalidatePath("/lesson");
-    revalidatePath("/quests");
-    revalidatePath("/leaderboard");
-    revalidatePath(`/lesson/${lessonId}`);
-    return;
-  }
-
-  await db.insert(challengeProgress).values({
-    challengeId,
-    userId,
-    completed: true,
+    return {
+      ...u,
+      completedChallengeIds: Array.from(completedSet),
+      points: u.points + gainedXp,
+      hearts: isPractice ? Math.min(u.hearts + 1, MAX_HEARTS) : u.hearts,
+      streak: nextStreak,
+      lastActiveDate: today,
+      lessonsCompleted:
+        !wasLessonComplete && isLessonNowComplete
+          ? u.lessonsCompleted + 1
+          : u.lessonsCompleted,
+    };
   });
-
-  await db.update(userProgress).set({
-    points: currentUserProgress.points + 10,
-  }).where(eq(userProgress.userId, userId));
 
   revalidatePath("/learn");
   revalidatePath("/lesson");
+  revalidatePath("/courses");
   revalidatePath("/quests");
   revalidatePath("/leaderboard");
-  revalidatePath(`/lesson/${lessonId}`);
+  revalidatePath(`/lesson/${found.lesson.id}`);
+
+  return { ok: true as const };
 };

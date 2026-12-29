@@ -1,4 +1,4 @@
-import { lessons, units } from "@/db/schema"
+import { Lesson, VocabEntry } from "@/lib/curriculum";
 
 import { UnitBanner } from "./unit-banner";
 import { LessonButton } from "./lesson-button";
@@ -8,28 +8,46 @@ type Props = {
   order: number;
   title: string;
   description: string;
-  lessons: (typeof lessons.$inferSelect & {
+  accentColor: string;
+  grammarTip: string;
+  vocab: VocabEntry[];
+  courseTitle: string;
+  courseLocale: string;
+  lessons: (Lesson & {
     completed: boolean;
   })[];
-  activeLesson: typeof lessons.$inferSelect & {
-    unit: typeof units.$inferSelect;
-  } | undefined;
+  activeLesson:
+    | (Lesson & {
+        unit: { id: number; title: string };
+      })
+    | undefined;
   activeLessonPercentage: number;
 };
 
 export const Unit = ({
-  id,
-  order,
   title,
   description,
+  accentColor,
+  grammarTip,
+  vocab,
+  courseTitle,
+  courseLocale,
   lessons,
   activeLesson,
   activeLessonPercentage,
 }: Props) => {
   return (
     <>
-      <UnitBanner title={title} description={description} />
-      <div className="flex items-center flex-col relative">
+      <UnitBanner
+        title={title}
+        description={description}
+        accentColor={accentColor}
+        grammarTip={grammarTip}
+        vocab={vocab}
+        courseTitle={courseTitle}
+        courseLocale={courseLocale}
+      />
+      <div className="flex items-center flex-col relative pb-4">
         {lessons.map((lesson, index) => {
           const isCurrent = lesson.id === activeLesson?.id;
           const isLocked = !lesson.completed && !isCurrent;
@@ -38,6 +56,7 @@ export const Unit = ({
             <LessonButton
               key={lesson.id}
               id={lesson.id}
+              title={lesson.title}
               index={index}
               totalCount={lessons.length - 1}
               current={isCurrent}

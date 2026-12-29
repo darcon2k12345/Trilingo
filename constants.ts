@@ -1,4 +1,6 @@
 export const POINTS_TO_REFILL = 10;
+export const MAX_HEARTS = 5;
+export const XP_PER_CHALLENGE = 10;
 
 export const quests = [
   {
@@ -14,6 +16,10 @@ export const quests = [
     value: 100,
   },
   {
+    title: "Earn 250 XP",
+    value: 250,
+  },
+  {
     title: "Earn 500 XP",
     value: 500,
   },
@@ -21,4 +27,13 @@ export const quests = [
     title: "Earn 1000 XP",
     value: 1000,
   },
+];
+
+export const AVATAR_OPTIONS = [
+  { label: "Mascot", src: "/mascot.svg" },
+  { label: "Boy", src: "/boy.svg" },
+  { label: "Girl", src: "/girl.svg" },
+  { label: "Man", src: "/man.svg" },
+  { label: "Woman", src: "/woman.svg" },
+  { label: "Robot", src: "/robot.svg" },
 ];

@@ -1,85 +1,29 @@
-# Build a Duolingo Clone With Nextjs, React, Drizzle, Stripe (2024)
+# Trilingo
 
-![Duolingo thumb (1)](https://github.com/AntonioErdeljac/next14-duolingo-clone/assets/23248726/d58e4b55-bb09-456f-978e-f5f31e81b870)
+An interactive Duolingo-inspired language learning web app built with Next.js 14, React, and Tailwind CSS — supporting **Spanish**, **Japanese**, **Chinese (Mandarin)**, and **Russian** out of the box with zero external API keys required.
 
-This is a repository for a "Build a Duolingo Clone With Nextjs, React, Drizzle, Stripe (2024)" youtube video.
+## Features
 
-[VIDEO TUTORIAL](https://www.youtube.com/watch?v=dP75Khfy4s4)
+- **4 Complete Language Courses**:
+  - **Spanish** (*Español*) — greetings, people, café basics, travel, and verbs
+  - **Japanese** (*日本語*) — Hiragana/Katakana with toggleable Romaji reading aids
+  - **Chinese** (*中文*) — Simplified Mandarin characters with tone-marked Pinyin aids
+  - **Russian** (*Русский*) — Cyrillic script with Latin transliteration aids
+- **4 Interactive Challenge Types**:
+  - Visual & multiple-choice matching (`SELECT`)
+  - Listen & match (`ASSIST`)
+  - Interactive word-bank sentence builder (`WORD_BANK`)
+  - Forgiving typed translation (`TYPE` — accepts native script or Romaji/Pinyin/Latin)
+- **Audio Pronunciation**: Studio clips plus browser Web Speech API pronunciation (normal and slow speed)
+- **Unit Guidebooks**: Grammar tips and speakable vocabulary sheets for every unit
+- **Gamification**: Hearts system, XP & combo bonuses, mistake review queue, daily streaks, quests, leaderboard, and shop (with XP heart refills and Trilingo Plus unlimited hearts)
+- **Zero-Config Local Persistence**: Learner profiles and progress persist locally in `.trilingo-data/store.json` without needing Clerk, Postgres, or Stripe credentials
 
-Key Features:
-- 🌐 Next.js 14 & server actions
-- 🗣 AI Voices using Elevenlabs AI
-- 🎨 Beautiful component system using Shadcn UI
-- 🎭 Amazing characters thanks to KenneyNL
-- 🔐 Auth using Clerk
-- 🔊 Sound effects
-- ❤️ Hearts system
-- 🌟 Points / XP system
-- 💔 No hearts left popup
-- 🚪 Exit confirmation popup
-- 🔄 Practice old lessons to regain hearts
-- 🏆 Leaderboard
-- 🗺 Quests milestones
-- 🛍 Shop system to exchange points with hearts
-- 💳 Pro tier for unlimited hearts using Stripe
-- 🏠 Landing page
-- 📊 Admin dashboard React Admin
-- 🌧 ORM using DrizzleORM
-- 💾 PostgresDB using NeonDB
-- 🚀 Deployment on Vercel
-- 📱 Mobile responsiveness
+## Getting Started
 
-### Prerequisites
-
-**Node version 14.x**
-
-### Cloning the repository
-
-```shell
-git clone https://github.com/AntonioErdeljac/next14-duolingo-clone.git
-```
-
-### Install packages
-
-```shell
-npm i
-```
-
-### Setup .env file
-
-
-```js
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=""
-CLERK_SECRET_KEY=""
-DATABASE_URL="postgresql://..."
-STRIPE_API_KEY=""
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-STRIPE_WEBHOOK_SECRET=""
-```
-
-### Setup Drizzle ORM
-
-```shell
-npm run db:push
-
-```
-
-### Seed the app
-
-```shell
-npm run db:seed
-
-```
-
-or
-
-```shell
-npm run db:prod
-
-```
-
-### Start the app
-
-```shell
+```bash
+npm install
 npm run dev
 ```
+
+Open `http://localhost:3000` in your browser and start learning!

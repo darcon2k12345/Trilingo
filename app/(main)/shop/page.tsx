@@ -6,20 +6,16 @@ import { FeedWrapper } from "@/components/feed-wrapper";
 import { UserProgress } from "@/components/user-progress";
 import { StickyWrapper } from "@/components/sticky-wrapper";
 import { getUserProgress, getUserSubscription } from "@/db/queries";
-
-import { Items } from "./items";
 import { Quests } from "@/components/quests";
 
-const ShopPage = async () => {
-  const userProgressData = getUserProgress();
-  const userSubscriptionData = getUserSubscription();
+import { Items } from "./items";
 
-  const [
-    userProgress,
-    userSubscription,
-  ] = await Promise.all([
-    userProgressData,
-    userSubscriptionData
+export const dynamic = "force-dynamic";
+
+const ShopPage = async () => {
+  const [userProgress, userSubscription] = await Promise.all([
+    getUserProgress(),
+    getUserSubscription(),
   ]);
 
   if (!userProgress || !userProgress.activeCourse) {
@@ -28,33 +24,27 @@ const ShopPage = async () => {
 
   const isPro = !!userSubscription?.isActive;
 
-  return ( 
+  return (
     <div className="flex flex-row-reverse gap-[48px] px-6">
       <StickyWrapper>
         <UserProgress
           activeCourse={userProgress.activeCourse}
           hearts={userProgress.hearts}
           points={userProgress.points}
+          streak={userProgress.streak}
           hasActiveSubscription={isPro}
         />
-        {!isPro && (
-          <Promo />
-        )}
+        {!isPro && <Promo />}
         <Quests points={userProgress.points} />
       </StickyWrapper>
       <FeedWrapper>
         <div className="w-full flex flex-col items-center">
-          <Image
-            src="/shop.svg"
-            alt="Shop"
-            height={90}
-            width={90}
-          />
-          <h1 className="text-center font-bold text-neutral-800 text-2xl my-6">
+          <Image src="/shop.svg" alt="Shop" height={90} width={90} />
+          <h1 className="text-center font-extrabold text-neutral-800 text-2xl my-4">
             Shop
           </h1>
-          <p className="text-muted-foreground text-center text-lg mb-6">
-            Spend your points on cool stuff.
+          <p className="text-muted-foreground text-center text-base mb-6">
+            Spend your XP to refill hearts or toggle Trilingo Plus unlimited hearts.
           </p>
           <Items
             hearts={userProgress.hearts}
@@ -66,5 +56,5 @@ const ShopPage = async () => {
     </div>
   );
 };
- 
+
 export default ShopPage;

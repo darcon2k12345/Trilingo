@@ -4,17 +4,18 @@ import { toast } from "sonner";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { courses, userProgress } from "@/db/schema";
+import { Course } from "@/lib/curriculum";
 import { upsertUserProgress } from "@/actions/user-progress";
 
 import { Card } from "./card";
 
 type Props = {
-  courses: typeof courses.$inferSelect[];
-  activeCourseId?: typeof userProgress.$inferSelect.activeCourseId;
+  courses: Course[];
+  activeCourseId?: number | null;
+  stats: Record<number, { completedLessons: number; totalLessons: number }>;
 };
 
-export const List = ({ courses, activeCourseId }: Props) => {
+export const List = ({ courses, activeCourseId, stats }: Props) => {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -26,24 +27,36 @@ export const List = ({ courses, activeCourseId }: Props) => {
     }
 
     startTransition(() => {
-      upsertUserProgress(id)  
-        .catch(() => toast.error("Something went wrong."));
+      upsertUserProgress(id).catch(() =>
+        toast.error("Something went wrong switching courses.")
+      );
     });
   };
 
   return (
-    <div className="pt-6 grid grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">
-      {courses.map((course) => (
-        <Card
-          key={course.id}
-          id={course.id}
-          title={course.title}
-          imageSrc={course.imageSrc}
-          onClick={onClick}
-          disabled={pending}
-          active={course.id === activeCourseId}
-        />
-      ))}
+    <div className="pt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {courses.map((course) => {
+        const courseStat = stats[course.id] ?? {
+          completedLessons: 0,
+          totalLessons: 8,
+        };
+        return (
+          <Card
+            key={course.id}
+            id={course.id}
+            title={course.title}
+            nativeTitle={course.nativeTitle}
+            tagline={course.tagline}
+            scriptLabel={course.scriptLabel}
+            imageSrc={course.imageSrc}
+            completedLessons={courseStat.completedLessons}
+            totalLessons={courseStat.totalLessons}
+            onClick={onClick}
+            disabled={pending}
+            active={course.id === activeCourseId}
+          />
+        );
+      })}
     </div>
   );
 };

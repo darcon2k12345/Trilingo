@@ -1,262 +1,232 @@
 import { cache } from "react";
-import { eq } from "drizzle-orm";
-import { auth } from "@clerk/nextjs";
 
-import db from "@/db/drizzle";
-import { 
-  challengeProgress,
-  courses, 
-  lessons, 
-  units, 
-  userProgress,
-  userSubscription
-} from "@/db/schema";
+import {
+  CURRICULUM,
+  Course,
+  Unit,
+  Lesson,
+  Challenge,
+  findCourseById,
+  findLessonById,
+} from "@/lib/curriculum";
+import { getSessionUserId } from "@/lib/auth";
+import {
+  ensureStoredUser,
+  getStoredUser,
+  listAllUsers,
+} from "@/lib/local-store";
 
-export const getUserProgress = cache(async () => {
-  const { userId } = await auth();
+export type NormalizedLesson = Lesson & {
+  completed: boolean;
+  unit: Unit;
+};
 
-  if (!userId) {
-    return null;
-  }
+export type NormalizedUnit = Omit<Unit, "lessons"> & {
+  lessons: (Lesson & { completed: boolean })[];
+};
 
-  const data = await db.query.userProgress.findFirst({
-    where: eq(userProgress.userId, userId),
-    with: {
-      activeCourse: true,
-    },
-  });
+export type NormalizedChallenge = Challenge & {
+  completed: boolean;
+};
 
-  return data;
+export type UserProgressData = {
+  userId: string;
+  userName: string;
+  userImageSrc: string;
+  activeCourseId: number | null;
+  hearts: number;
+  points: number;
+  streak: number;
+  lessonsCompleted: number;
+  isPro: boolean;
+  activeCourse: Course | null;
+};
+
+export const getUserProgress = cache(async (): Promise<UserProgressData> => {
+  const userId = getSessionUserId();
+  const user = ensureStoredUser(userId);
+  const activeCourse = user.activeCourseId
+    ? findCourseById(user.activeCourseId) ?? CURRICULUM[0]
+    : CURRICULUM[0];
+
+  return {
+    userId: user.userId,
+    userName: user.userName,
+    userImageSrc: user.userImageSrc,
+    activeCourseId: activeCourse.id,
+    hearts: user.hearts,
+    points: user.points,
+    streak: user.streak,
+    lessonsCompleted: user.lessonsCompleted,
+    isPro: user.isPro,
+    activeCourse,
+  };
 });
 
-export const getUnits = cache(async () => {
-  const { userId } = await auth();
-  const userProgress = await getUserProgress();
-
-  if (!userId || !userProgress?.activeCourseId) {
-    return [];
-  }
-
-  const data = await db.query.units.findMany({
-    orderBy: (units, { asc }) => [asc(units.order)],
-    where: eq(units.courseId, userProgress.activeCourseId),
-    with: {
-      lessons: {
-        orderBy: (lessons, { asc }) => [asc(lessons.order)],
-        with: {
-          challenges: {
-            orderBy: (challenges, { asc }) => [asc(challenges.order)],
-            with: {
-              challengeProgress: {
-                where: eq(
-                  challengeProgress.userId,
-                  userId,
-                ),
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-
-  const normalizedData = data.map((unit) => {
-    const lessonsWithCompletedStatus = unit.lessons.map((lesson) => {
-      if (
-        lesson.challenges.length === 0
-      ) {
-        return { ...lesson, completed: false };
-      }
-
-      const allCompletedChallenges = lesson.challenges.every((challenge) => {
-        return challenge.challengeProgress
-          && challenge.challengeProgress.length > 0
-          && challenge.challengeProgress.every((progress) => progress.completed);
-      });
-
-      return { ...lesson, completed: allCompletedChallenges };
-    });
-
-    return { ...unit, lessons: lessonsWithCompletedStatus };
-  });
-
-  return normalizedData;
+export const getCourses = cache(async (): Promise<Course[]> => {
+  return CURRICULUM;
 });
 
-export const getCourses = cache(async () => {
-  const data = await db.query.courses.findMany();
-
-  return data;
+export const getCourseById = cache(async (courseId: number): Promise<Course | null> => {
+  return findCourseById(courseId) ?? null;
 });
 
-export const getCourseById = cache(async (courseId: number) => {
-  const data = await db.query.courses.findFirst({
-    where: eq(courses.id, courseId),
-    with: {
-      units: {
-        orderBy: (units, { asc }) => [asc(units.order)],
-        with: {
-          lessons: {
-            orderBy: (lessons, { asc }) => [asc(lessons.order)],
-          },
-        },
-      },
-    },
-  });
+export const getUnits = cache(async (): Promise<NormalizedUnit[]> => {
+  const userId = getSessionUserId();
+  const user = ensureStoredUser(userId);
+  const course =
+    (user.activeCourseId ? findCourseById(user.activeCourseId) : undefined) ??
+    CURRICULUM[0];
 
-  return data;
+  const completedSet = new Set(user.completedChallengeIds);
+
+  return course.units.map((unit) => ({
+    ...unit,
+    lessons: unit.lessons.map((lesson) => {
+      const completed =
+        lesson.challenges.length > 0 &&
+        lesson.challenges.every((ch) => completedSet.has(ch.id));
+      return {
+        ...lesson,
+        completed,
+      };
+    }),
+  }));
 });
 
 export const getCourseProgress = cache(async () => {
-  const { userId } = await auth();
-  const userProgress = await getUserProgress();
+  const userId = getSessionUserId();
+  const user = ensureStoredUser(userId);
+  const course =
+    (user.activeCourseId ? findCourseById(user.activeCourseId) : undefined) ??
+    CURRICULUM[0];
 
-  if (!userId || !userProgress?.activeCourseId) {
-    return null;
+  const completedSet = new Set(user.completedChallengeIds);
+
+  for (const unit of course.units) {
+    for (const lesson of unit.lessons) {
+      const hasIncomplete = lesson.challenges.some(
+        (ch) => !completedSet.has(ch.id)
+      );
+      if (hasIncomplete) {
+        return {
+          activeLesson: { ...lesson, unit },
+          activeLessonId: lesson.id,
+        };
+      }
+    }
   }
 
-  const unitsInActiveCourse = await db.query.units.findMany({
-    orderBy: (units, { asc }) => [asc(units.order)],
-    where: eq(units.courseId, userProgress.activeCourseId),
-    with: {
-      lessons: {
-        orderBy: (lessons, { asc }) => [asc(lessons.order)],
-        with: {
-          unit: true,
-          challenges: {
-            with: {
-              challengeProgress: {
-                where: eq(challengeProgress.userId, userId),
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-
-  const firstUncompletedLesson = unitsInActiveCourse
-    .flatMap((unit) => unit.lessons)
-    .find((lesson) => {
-      return lesson.challenges.some((challenge) => {
-        return !challenge.challengeProgress 
-          || challenge.challengeProgress.length === 0 
-          || challenge.challengeProgress.some((progress) => progress.completed === false)
-      });
-    });
+  // All lessons completed: allow replaying the last lesson
+  const lastUnit = course.units[course.units.length - 1];
+  const lastLesson = lastUnit?.lessons[lastUnit.lessons.length - 1];
 
   return {
-    activeLesson: firstUncompletedLesson,
-    activeLessonId: firstUncompletedLesson?.id,
+    activeLesson: lastLesson ? { ...lastLesson, unit: lastUnit } : undefined,
+    activeLessonId: lastLesson?.id,
   };
 });
 
 export const getLesson = cache(async (id?: number) => {
-  const { userId } = await auth();
-
-  if (!userId) {
-    return null;
-  }
-
+  const userId = getSessionUserId();
+  const user = ensureStoredUser(userId);
   const courseProgress = await getCourseProgress();
 
-  const lessonId = id || courseProgress?.activeLessonId;
-
+  const lessonId = id ? Number(id) : courseProgress?.activeLessonId;
   if (!lessonId) {
     return null;
   }
 
-  const data = await db.query.lessons.findFirst({
-    where: eq(lessons.id, lessonId),
-    with: {
-      challenges: {
-        orderBy: (challenges, { asc }) => [asc(challenges.order)],
-        with: {
-          challengeOptions: true,
-          challengeProgress: {
-            where: eq(challengeProgress.userId, userId),
-          },
-        },
-      },
-    },
-  });
-
-  if (!data || !data.challenges) {
+  const found = findLessonById(lessonId);
+  if (!found) {
     return null;
   }
 
-  const normalizedChallenges = data.challenges.map((challenge) => {
-    const completed = challenge.challengeProgress 
-      && challenge.challengeProgress.length > 0
-      && challenge.challengeProgress.every((progress) => progress.completed)
+  const completedSet = new Set(user.completedChallengeIds);
+  const normalizedChallenges: NormalizedChallenge[] = found.lesson.challenges.map(
+    (ch) => ({
+      ...ch,
+      completed: completedSet.has(ch.id),
+    })
+  );
 
-    return { ...challenge, completed };
-  });
-
-  return { ...data, challenges: normalizedChallenges }
+  return {
+    ...found.lesson,
+    course: found.course,
+    unit: found.unit,
+    challenges: normalizedChallenges,
+  };
 });
 
 export const getLessonPercentage = cache(async () => {
   const courseProgress = await getCourseProgress();
-
   if (!courseProgress?.activeLessonId) {
     return 0;
   }
 
   const lesson = await getLesson(courseProgress.activeLessonId);
-
-  if (!lesson) {
+  if (!lesson || lesson.challenges.length === 0) {
     return 0;
   }
 
-  const completedChallenges = lesson.challenges
-    .filter((challenge) => challenge.completed);
-  const percentage = Math.round(
-    (completedChallenges.length / lesson.challenges.length) * 100,
-  );
-
-  return percentage;
+  const completedCount = lesson.challenges.filter((ch) => ch.completed).length;
+  return Math.round((completedCount / lesson.challenges.length) * 100);
 });
 
-const DAY_IN_MS = 86_400_000;
 export const getUserSubscription = cache(async () => {
-  const { userId } = await auth();
-
-  if (!userId) return null;
-
-  const data = await db.query.userSubscription.findFirst({
-    where: eq(userSubscription.userId, userId),
-  });
-
-  if (!data) return null;
-
-  const isActive = 
-    data.stripePriceId &&
-    data.stripeCurrentPeriodEnd?.getTime()! + DAY_IN_MS > Date.now();
-
+  const userId = getSessionUserId();
+  const user = getStoredUser(userId) ?? ensureStoredUser(userId);
   return {
-    ...data,
-    isActive: !!isActive,
+    isActive: Boolean(user.isPro),
   };
 });
 
 export const getTopTenUsers = cache(async () => {
-  const { userId } = await auth();
+  const userId = getSessionUserId();
+  ensureStoredUser(userId);
 
-  if (!userId) {
-    return [];
+  const all = listAllUsers()
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 10);
+
+  return all.map((u) => {
+    const course = u.activeCourseId ? findCourseById(u.activeCourseId) : CURRICULUM[0];
+    return {
+      userId: u.userId,
+      userName: u.userName,
+      userImageSrc: u.userImageSrc,
+      points: u.points,
+      streak: u.streak,
+      courseTitle: course?.title ?? "Spanish",
+      courseFlag: course?.imageSrc ?? "/es.svg",
+      isCurrentUser: u.userId === userId,
+    };
+  });
+});
+
+export const getCourseCompletionStats = cache(async () => {
+  const userId = getSessionUserId();
+  const user = ensureStoredUser(userId);
+  const completedSet = new Set(user.completedChallengeIds);
+
+  const stats: Record<number, { completedLessons: number; totalLessons: number }> = {};
+
+  for (const course of CURRICULUM) {
+    let totalLessons = 0;
+    let completedLessons = 0;
+    for (const unit of course.units) {
+      for (const lesson of unit.lessons) {
+        totalLessons += 1;
+        if (
+          lesson.challenges.length > 0 &&
+          lesson.challenges.every((ch) => completedSet.has(ch.id))
+        ) {
+          completedLessons += 1;
+        }
+      }
+    }
+    stats[course.id] = { completedLessons, totalLessons };
   }
 
-  const data = await db.query.userProgress.findMany({
-    orderBy: (userProgress, { desc }) => [desc(userProgress.points)],
-    limit: 10,
-    columns: {
-      userId: true,
-      userName: true,
-      userImageSrc: true,
-      points: true,
-    },
-  });
-
-  return data;
+  return stats;
 });
