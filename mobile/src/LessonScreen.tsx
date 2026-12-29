@@ -1,0 +1,750 @@
+import React, { useMemo, useState } from "react";
+import {
+  CheckCircle,
+  Flame,
+  Infinity as InfinityIcon,
+  Languages,
+  RotateCcw,
+  Sparkles,
+  Target,
+  Turtle,
+  Volume2,
+  X,
+  XCircle,
+} from "lucide-react";
+
+import { Challenge, Course, Lesson } from "../../lib/curriculum";
+import { MAX_HEARTS } from "../../constants";
+import { assetPath, MobileUserState } from "./storage";
+import { normalizeAnswer, playSfx, speakMobile } from "./speech";
+
+interface Props {
+  course: Course;
+  lesson: Lesson;
+  userState: MobileUserState;
+  onSuccess: (challengeId: number, bonusXp: number) => void;
+  onMistake: (challengeId: number) => "ok" | "practice" | "subscription" | "hearts";
+  onExit: () => void;
+  onOpenShop: () => void;
+}
+
+const CONFETTI_COLORS = [
+  "#22c55e",
+  "#38bdf8",
+  "#f59e0b",
+  "#f43f5e",
+  "#6366f1",
+  "#14b8a6",
+];
+
+export function LessonScreen({
+  course,
+  lesson,
+  userState,
+  onSuccess,
+  onMistake,
+  onExit,
+  onOpenShop,
+}: Props) {
+  const completedSet = useMemo(
+    () => new Set(userState.completedChallengeIds),
+    [userState.completedChallengeIds]
+  );
+  const initialIsPractice = useMemo(
+    () =>
+      lesson.challenges.length > 0 &&
+      lesson.challenges.every((ch) => completedSet.has(ch.id)),
+    // Capture once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const [lessonTitle] = useState(lesson.title);
+  const [queue, setQueue] = useState<Challenge[]>(() => {
+    if (initialIsPractice) return lesson.challenges;
+    const remaining = lesson.challenges.filter((ch) => !completedSet.has(ch.id));
+    return remaining.length > 0 ? remaining : lesson.challenges;
+  });
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [completedCount, setCompletedCount] = useState(() =>
+    initialIsPractice
+      ? 0
+      : lesson.challenges.filter((ch) => completedSet.has(ch.id)).length
+  );
+  const [combo, setCombo] = useState(0);
+  const [lastBonus, setLastBonus] = useState(0);
+  const [earnedXp, setEarnedXp] = useState(0);
+  const [attempts, setAttempts] = useState(0);
+  const [correctAttempts, setCorrectAttempts] = useState(0);
+  const [showPronunciation, setShowPronunciation] = useState(true);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [showNoHearts, setShowNoHearts] = useState(false);
+  const [showPracticeBanner, setShowPracticeBanner] = useState(initialIsPractice);
+
+  const [selectedOption, setSelectedOption] = useState<number | undefined>();
+  const [selectedTokens, setSelectedTokens] = useState<number[]>([]);
+  const [typedValue, setTypedValue] = useState("");
+  const [status, setStatus] = useState<"none" | "correct" | "wrong">("none");
+
+  const challenge = queue[activeIndex];
+  const totalChallenges = lesson.challenges.length || 1;
+  const percentage = Math.min(100, Math.round((completedCount / totalChallenges) * 100));
+  const hasNonLatinScript = course.code !== "es";
+
+  const correctSolution = useMemo(() => {
+    if (!challenge) return null;
+    if (challenge.type === "SELECT" || challenge.type === "ASSIST") {
+      const opt = challenge.challengeOptions.find((o) => o.correct);
+      if (!opt) return null;
+      return opt.pronunciation ? `${opt.text} (${opt.pronunciation})` : opt.text;
+    }
+    if (challenge.type === "WORD_BANK") {
+      return challenge.displayAnswer || challenge.correctTokens?.join(" ") || null;
+    }
+    if (challenge.type === "TYPE") {
+      return challenge.displayAnswer || challenge.acceptedAnswers?.[0] || null;
+    }
+    return null;
+  }, [challenge]);
+
+  const hasAnswer = useMemo(() => {
+    if (!challenge) return false;
+    if (challenge.type === "SELECT" || challenge.type === "ASSIST") {
+      return selectedOption !== undefined;
+    }
+    if (challenge.type === "WORD_BANK") return selectedTokens.length > 0;
+    if (challenge.type === "TYPE") return typedValue.trim().length > 0;
+    return false;
+  }, [challenge, selectedOption, selectedTokens, typedValue]);
+
+  const resetInputs = () => {
+    setStatus("none");
+    setSelectedOption(undefined);
+    setSelectedTokens([]);
+    setTypedValue("");
+    setLastBonus(0);
+  };
+
+  const evaluateAnswer = (): boolean => {
+    if (!challenge) return false;
+    if (challenge.type === "SELECT" || challenge.type === "ASSIST") {
+      const correctOpt = challenge.challengeOptions.find((o) => o.correct);
+      return Boolean(correctOpt && correctOpt.id === selectedOption);
+    }
+    if (challenge.type === "WORD_BANK") {
+      const bank = challenge.wordBank ?? [];
+      const built = selectedTokens.map((i) => bank[i]?.text ?? "");
+      const expected = challenge.correctTokens ?? [];
+      return (
+        built.length === expected.length &&
+        built.every((tok, idx) => tok === expected[idx])
+      );
+    }
+    if (challenge.type === "TYPE") {
+      const normalized = normalizeAnswer(typedValue);
+      return (challenge.acceptedAnswers ?? []).some(
+        (ans) => normalizeAnswer(ans) === normalized
+      );
+    }
+    return false;
+  };
+
+  const handleCheck = () => {
+    if (!challenge) return;
+
+    if (status === "correct" || status === "wrong") {
+      const nextIdx = activeIndex + 1;
+      setActiveIndex(nextIdx);
+      resetInputs();
+      if (nextIdx >= queue.length) {
+        playSfx("/finish.mp3");
+      }
+      return;
+    }
+
+    if (!hasAnswer) return;
+
+    if (!initialIsPractice && !userState.isPro && userState.hearts === 0) {
+      setShowNoHearts(true);
+      return;
+    }
+
+    setAttempts((n) => n + 1);
+    const isCorrect = evaluateAnswer();
+
+    if (isCorrect) {
+      const nextCombo = combo + 1;
+      const bonus = nextCombo >= 3 ? 5 : 0;
+      onSuccess(challenge.id, bonus);
+      playSfx("/correct.wav");
+      setStatus("correct");
+      setCombo(nextCombo);
+      setLastBonus(bonus);
+      setCorrectAttempts((n) => n + 1);
+      setEarnedXp((xp) => xp + 10 + bonus);
+      setCompletedCount((prev) => Math.min(prev + 1, totalChallenges));
+    } else {
+      const result = onMistake(challenge.id);
+      if (result === "hearts") {
+        setShowNoHearts(true);
+        return;
+      }
+      playSfx("/incorrect.wav");
+      setStatus("wrong");
+      setCombo(0);
+      setQueue((prev) => [...prev, challenge]);
+    }
+  };
+
+  // Lesson Completed Screen
+  if (!challenge) {
+    const accuracy =
+      attempts > 0 ? Math.round((correctAttempts / attempts) * 100) : 100;
+
+    return (
+      <div className="fixed inset-0 z-50 bg-white flex flex-col safe-top safe-bottom overflow-hidden">
+        <div className="pointer-events-none fixed inset-0 overflow-hidden">
+          {Array.from({ length: 24 }).map((_, i) => (
+            <span
+              key={i}
+              className="confetti-piece absolute top-0 rounded-sm"
+              style={{
+                left: `${(i * 4.3) % 100}%`,
+                width: `${8 + (i % 4) * 3}px`,
+                height: `${10 + (i % 3) * 4}px`,
+                backgroundColor: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+                animationDelay: `${(i % 7) * 0.14}s`,
+              }}
+            />
+          ))}
+        </div>
+
+        <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-y-6">
+          <img
+            src={assetPath("/finish.svg")}
+            alt="Lesson complete"
+            className="h-24 w-24"
+          />
+          <div className="space-y-2">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-green-600 flex items-center justify-center gap-x-1.5">
+              <Sparkles className="h-4 w-4" />
+              {lessonTitle} complete
+            </p>
+            <h1 className="text-2xl font-extrabold text-neutral-800">
+              Great job! You mastered this lesson.
+            </h1>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 w-full max-w-md">
+            <div className="rounded-2xl border-2 border-amber-400 bg-amber-400">
+              <div className="py-1 text-white font-extrabold text-[11px] uppercase">
+                Total XP
+              </div>
+              <div className="rounded-2xl bg-white py-4 font-extrabold text-lg text-amber-500 flex items-center justify-center gap-x-1">
+                <img src={assetPath("/points.svg")} alt="XP" className="h-5 w-5" />
+                {Math.max(earnedXp, totalChallenges * 10)}
+              </div>
+            </div>
+            <div className="rounded-2xl border-2 border-rose-500 bg-rose-500">
+              <div className="py-1 text-white font-extrabold text-[11px] uppercase">
+                Hearts
+              </div>
+              <div className="rounded-2xl bg-white py-4 font-extrabold text-lg text-rose-500 flex items-center justify-center gap-x-1">
+                <img src={assetPath("/heart.svg")} alt="Hearts" className="h-5 w-5" />
+                {userState.isPro ? (
+                  <InfinityIcon className="h-5 w-5 stroke-[3]" />
+                ) : (
+                  userState.hearts
+                )}
+              </div>
+            </div>
+            <div className="rounded-2xl border-2 border-sky-500 bg-sky-500">
+              <div className="py-1 text-white font-extrabold text-[11px] uppercase">
+                Accuracy
+              </div>
+              <div className="rounded-2xl bg-white py-4 font-extrabold text-lg text-sky-500 flex items-center justify-center gap-x-1">
+                <Target className="h-5 w-5" />
+                {accuracy}%
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-4 border-t-2 border-slate-200 bg-white">
+          <button
+            type="button"
+            onClick={onExit}
+            className="w-full py-3.5 rounded-2xl bg-green-500 hover:bg-green-400 text-white font-extrabold uppercase tracking-wide border-b-4 border-green-600 active:border-b-0 transition"
+          >
+            Continue
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const badgeLabel =
+    challenge.type === "WORD_BANK"
+      ? "Build the sentence"
+      : challenge.type === "TYPE"
+        ? "Type the translation"
+        : challenge.type === "ASSIST"
+          ? "Listen & match"
+          : "Pick the match";
+
+  const promptTitle =
+    challenge.type === "ASSIST" ? "Select the correct meaning" : challenge.question;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-white flex flex-col safe-top safe-bottom">
+      {/* Header */}
+      <header className="px-4 pt-4 pb-3 flex items-center gap-x-3 border-b border-slate-100">
+        <button
+          type="button"
+          onClick={() => setShowExitConfirm(true)}
+          aria-label="Exit lesson"
+          className="p-1.5 rounded-xl text-slate-500 hover:bg-slate-100"
+        >
+          <X className="h-6 w-6" />
+        </button>
+
+        <div className="flex-1 h-4 rounded-full bg-slate-200 overflow-hidden">
+          <div
+            className="h-full bg-green-500 rounded-full transition-all duration-300"
+            style={{ width: `${percentage}%` }}
+          />
+        </div>
+
+        {hasNonLatinScript && (
+          <button
+            type="button"
+            onClick={() => setShowPronunciation((v) => !v)}
+            className={`flex items-center gap-x-1 px-2.5 py-1 rounded-xl border-2 text-xs font-extrabold ${
+              showPronunciation
+                ? "border-sky-300 bg-sky-50 text-sky-600"
+                : "border-slate-200 text-slate-500"
+            }`}
+          >
+            <Languages className="h-3.5 w-3.5" />
+            {showPronunciation ? "On" : "Off"}
+          </button>
+        )}
+
+        <div className="flex items-center font-extrabold text-rose-500 text-sm">
+          <img src={assetPath("/heart.svg")} alt="Hearts" className="h-6 w-6 mr-1" />
+          {userState.isPro ? (
+            <InfinityIcon className="h-5 w-5 stroke-[3]" />
+          ) : (
+            userState.hearts
+          )}
+        </div>
+      </header>
+
+      {showPracticeBanner && (
+        <div className="bg-sky-50 border-b border-sky-200 px-4 py-2 flex items-center justify-between text-xs font-bold text-sky-700">
+          <span>Practice mode: earn XP and regain hearts without losing any!</span>
+          <button
+            type="button"
+            onClick={() => setShowPracticeBanner(false)}
+            className="ml-2 text-sky-500"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Body */}
+      <main className="flex-1 overflow-y-auto px-5 py-6">
+        <div className="max-w-lg mx-auto space-y-6">
+          <div className="flex items-center justify-between gap-x-2">
+            <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
+              {badgeLabel}
+            </span>
+            {combo >= 2 && (
+              <span className="inline-flex items-center gap-x-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-extrabold text-xs">
+                <Flame className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                {combo} in a row
+              </span>
+            )}
+          </div>
+
+          <h1 className="text-xl font-extrabold text-neutral-800 leading-snug">
+            {promptTitle}
+          </h1>
+
+          {(challenge.type === "ASSIST" ||
+            (challenge.type === "TYPE" && challenge.speakText)) && (
+            <div className="flex items-center gap-x-3">
+              <img
+                src={assetPath("/mascot.svg")}
+                alt="Mascot"
+                className="h-12 w-12 shrink-0"
+              />
+              <div className="flex-1 py-3 px-4 border-2 border-slate-200 bg-white rounded-2xl shadow-sm flex items-center gap-x-3">
+                <div className="flex items-center gap-x-1.5 shrink-0">
+                  <button
+                    type="button"
+                    aria-label="Listen"
+                    onClick={() =>
+                      speakMobile(
+                        challenge.speakText || challenge.question,
+                        course.locale,
+                        { audioSrc: challenge.speakAudioSrc, rate: 1 }
+                      )
+                    }
+                    className="h-9 w-9 rounded-xl bg-sky-500 text-white flex items-center justify-center active:scale-95"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Listen slowly"
+                    onClick={() =>
+                      speakMobile(
+                        challenge.speakText || challenge.question,
+                        course.locale,
+                        { rate: 0.65 }
+                      )
+                    }
+                    className="h-9 w-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center active:scale-95"
+                  >
+                    <Turtle className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="min-w-0">
+                  <p className="font-extrabold text-neutral-800 text-base">
+                    {challenge.type === "ASSIST"
+                      ? challenge.question
+                      : challenge.speakText}
+                  </p>
+                  {showPronunciation && challenge.questionSubtext && (
+                    <p className="text-xs font-semibold text-sky-600">
+                      {challenge.questionSubtext}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SELECT & ASSIST options */}
+          {(challenge.type === "SELECT" || challenge.type === "ASSIST") && (
+            <div
+              className={
+                challenge.type === "SELECT" &&
+                challenge.challengeOptions.some((o) => o.imageSrc)
+                  ? "grid grid-cols-2 gap-3"
+                  : "grid grid-cols-1 gap-3"
+              }
+            >
+              {challenge.challengeOptions.map((opt, idx) => {
+                const isSelected = selectedOption === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={status !== "none"}
+                    onClick={() => {
+                      if (challenge.type === "SELECT") {
+                        speakMobile(opt.text, course.locale, {
+                          audioSrc: opt.audioSrc,
+                          rate: 1,
+                        });
+                      }
+                      setSelectedOption(opt.id);
+                    }}
+                    className={`w-full text-left border-2 border-b-4 rounded-2xl p-4 transition active:border-b-2 ${
+                      isSelected && status === "correct"
+                        ? "border-green-400 bg-green-100 text-green-700"
+                        : isSelected && status === "wrong"
+                          ? "border-rose-400 bg-rose-100 text-rose-700"
+                          : isSelected
+                            ? "border-sky-400 bg-sky-50 text-sky-700"
+                            : "border-slate-200 bg-white text-neutral-700"
+                    }`}
+                  >
+                    {opt.imageSrc && (
+                      <div className="flex justify-center mb-3">
+                        <img
+                          src={assetPath(opt.imageSrc)}
+                          alt={opt.text}
+                          className="h-20 w-20 object-contain"
+                        />
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between gap-x-2">
+                      <div>
+                        <p className="font-extrabold text-base">{opt.text}</p>
+                        {showPronunciation && opt.pronunciation && (
+                          <p className="text-xs font-semibold text-slate-500 mt-0.5">
+                            {opt.pronunciation}
+                          </p>
+                        )}
+                      </div>
+                      <span className="h-7 w-7 rounded-lg border-2 border-slate-200 text-xs font-bold text-slate-400 flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* WORD_BANK */}
+          {challenge.type === "WORD_BANK" && (
+            <div className="space-y-5">
+              <div
+                className={`min-h-[82px] p-3.5 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-2 ${
+                  status === "correct"
+                    ? "border-green-400 bg-green-50"
+                    : status === "wrong"
+                      ? "border-rose-400 bg-rose-50"
+                      : "border-slate-300 bg-slate-50"
+                }`}
+              >
+                {selectedTokens.length === 0 ? (
+                  <span className="text-slate-400 text-sm font-medium">
+                    Tap words below in the right order...
+                  </span>
+                ) : (
+                  selectedTokens.map((bankIdx) => {
+                    const tok = challenge.wordBank?.[bankIdx];
+                    if (!tok) return null;
+                    return (
+                      <button
+                        key={`placed-${bankIdx}`}
+                        type="button"
+                        disabled={status !== "none"}
+                        onClick={() =>
+                          setSelectedTokens((prev) =>
+                            prev.filter((i) => i !== bankIdx)
+                          )
+                        }
+                        className="px-3.5 py-2 rounded-xl border-2 border-b-4 border-sky-300 bg-white font-bold text-sm flex flex-col items-center"
+                      >
+                        <span>{tok.text}</span>
+                        {showPronunciation && tok.pronunciation && (
+                          <span className="text-[11px] text-sky-600">
+                            {tok.pronunciation}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+                {selectedTokens.length > 0 && status === "none" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTokens([])}
+                    className="ml-auto text-xs font-bold text-slate-400 flex items-center gap-x-1 px-2 py-1"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap justify-center gap-2.5">
+                {(challenge.wordBank ?? []).map((tok, idx) => {
+                  const used = selectedTokens.includes(idx);
+                  return (
+                    <button
+                      key={`bank-${idx}-${tok.text}`}
+                      type="button"
+                      disabled={status !== "none" || used}
+                      onClick={() => {
+                        speakMobile(tok.text, course.locale, { rate: 1 });
+                        setSelectedTokens((prev) => [...prev, idx]);
+                      }}
+                      className={`px-4 py-2.5 rounded-xl border-2 border-b-4 font-bold text-sm flex flex-col items-center ${
+                        used
+                          ? "border-slate-200 bg-slate-100 text-transparent border-b-2"
+                          : "border-slate-200 bg-white text-neutral-700 active:border-b-2"
+                      }`}
+                    >
+                      <span>{tok.text}</span>
+                      {showPronunciation && tok.pronunciation && (
+                        <span
+                          className={`text-[11px] ${
+                            used ? "text-transparent" : "text-slate-500"
+                          }`}
+                        >
+                          {tok.pronunciation}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TYPE */}
+          {challenge.type === "TYPE" && (
+            <div className="space-y-2.5">
+              <input
+                type="text"
+                value={typedValue}
+                disabled={status !== "none"}
+                autoComplete="off"
+                placeholder="Type your answer..."
+                onChange={(e) => setTypedValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleCheck();
+                  }
+                }}
+                className={`w-full rounded-2xl border-2 border-b-4 px-4 py-3.5 text-base font-bold focus:outline-none ${
+                  status === "correct"
+                    ? "border-green-400 bg-green-50 text-green-700"
+                    : status === "wrong"
+                      ? "border-rose-400 bg-rose-50 text-rose-700"
+                      : "border-slate-200 bg-slate-50 focus:bg-white focus:border-sky-400"
+                }`}
+              />
+              <p className="text-xs text-slate-500">
+                Romaji, Pinyin, and Latin spelling are accepted.
+                {challenge.hint && showPronunciation && (
+                  <span className="ml-2 font-bold text-sky-600">
+                    Hint: {challenge.hint}
+                  </span>
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Footer Feedback + Action */}
+      <footer
+        className={`p-4 border-t-2 transition-colors ${
+          status === "correct"
+            ? "bg-green-100 border-green-200"
+            : status === "wrong"
+              ? "bg-rose-100 border-rose-200"
+              : "bg-white border-slate-200"
+        }`}
+      >
+        <div className="max-w-lg mx-auto space-y-3">
+          {status === "correct" && (
+            <div className="flex items-center gap-x-2.5 text-green-700 font-extrabold">
+              <CheckCircle className="h-6 w-6 shrink-0" />
+              <div>
+                <p>Nicely done!</p>
+                {lastBonus > 0 && (
+                  <p className="text-xs text-amber-600">
+                    +{lastBonus} combo bonus XP!
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {status === "wrong" && (
+            <div className="flex items-center gap-x-2.5 text-rose-700 font-extrabold">
+              <XCircle className="h-6 w-6 shrink-0" />
+              <div className="text-sm">
+                <p>Not quite — we&apos;ll review this again!</p>
+                {correctSolution && (
+                  <p className="font-semibold mt-0.5">
+                    Answer: <span className="underline">{correctSolution}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={!hasAnswer && status === "none"}
+            onClick={handleCheck}
+            className={`w-full py-3.5 rounded-2xl font-extrabold uppercase tracking-wide border-b-4 active:border-b-0 transition disabled:opacity-40 ${
+              status === "wrong"
+                ? "bg-rose-500 border-rose-600 text-white"
+                : "bg-green-500 border-green-600 text-white"
+            }`}
+          >
+            {status === "none"
+              ? "Check"
+              : status === "correct"
+                ? "Continue"
+                : "Got it"}
+          </button>
+        </div>
+      </footer>
+
+      {/* Exit Modal */}
+      {showExitConfirm && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-5">
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center space-y-4 shadow-xl">
+            <img
+              src={assetPath("/mascot_sad.svg")}
+              alt="Mascot sad"
+              className="h-20 w-20 mx-auto"
+            />
+            <h2 className="text-xl font-extrabold text-neutral-800">
+              Wait, don&apos;t go!
+            </h2>
+            <p className="text-sm text-slate-500">
+              You&apos;re making great progress in {course.title}. Are you sure you want to leave?
+            </p>
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowExitConfirm(false)}
+                className="w-full py-3 rounded-2xl bg-sky-500 border-b-4 border-sky-600 text-white font-extrabold uppercase text-sm"
+              >
+                Keep learning
+              </button>
+              <button
+                type="button"
+                onClick={onExit}
+                className="w-full py-3 rounded-2xl text-rose-500 font-extrabold uppercase text-sm hover:bg-rose-50"
+              >
+                End session
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Out of Hearts Modal */}
+      {showNoHearts && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-5">
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center space-y-4 shadow-xl">
+            <img
+              src={assetPath("/mascot_bad.svg")}
+              alt="Out of hearts"
+              className="h-20 w-20 mx-auto"
+            />
+            <h2 className="text-xl font-extrabold text-neutral-800">
+              You ran out of hearts!
+            </h2>
+            <p className="text-sm text-slate-500">
+              Refill all {MAX_HEARTS} hearts in the Shop or enable free Trilingo Plus unlimited hearts.
+            </p>
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={onOpenShop}
+                className="w-full py-3 rounded-2xl bg-indigo-500 border-b-4 border-indigo-600 text-white font-extrabold uppercase text-sm"
+              >
+                Go to Shop
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowNoHearts(false)}
+                className="w-full py-3 rounded-2xl text-slate-500 font-extrabold uppercase text-sm"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

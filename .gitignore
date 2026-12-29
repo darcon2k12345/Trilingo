@@ -38,3 +38,10 @@ next-env.d.ts
 
 # local trilingo data
 /.trilingo-data/
+
+# android build artifacts
+/mobile/dist/
+/android/build/
+/android/dist/
+/android/app/src/main/assets/
+/android/*.keystore

@@ -27,3 +27,13 @@ npm run dev
 ```
 
 Open `http://localhost:3000` in your browser and start learning!
+
+## Building the Android APK
+
+Build a standalone, offline-ready, signed Android APK (`com.trilingo.app`, API 24–35) with native Android Text-to-Speech pronunciation for Spanish, Japanese, Chinese, and Russian:
+
+```bash
+npm run build:apk
+```
+
+The signed APK is output to `android/dist/Trilingo.apk`.

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAuthModal } from "@/store/use-auth-modal";
@@ -19,6 +20,12 @@ export const Header = () => {
           </span>
         </Link>
         <div className="flex items-center gap-x-2">
+          <Button size="sm" variant="ghost" asChild>
+            <a href="/api/download-apk" download="Trilingo.apk">
+              <Download className="h-4 w-4 mr-1.5" />
+              Android APK
+            </a>
+          </Button>
           <Button size="sm" variant="ghost" onClick={() => open()}>
             Profile
           </Button>
