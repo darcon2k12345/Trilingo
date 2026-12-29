@@ -2733,3 +2733,57 @@ export function findChallengeById(challengeId: number): {
   }
   return undefined;
 }
+
+export function findUnitById(unitId: number): {
+  course: Course;
+  unit: Unit;
+} | undefined {
+  for (const course of CURRICULUM) {
+    for (const unit of course.units) {
+      if (unit.id === unitId) {
+        return { course, unit };
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Builds a hard test-out challenge set for a unit by starting from the unit's
+ * final checkpoint lesson and adding challenging TYPE / WORD_BANK / ASSIST
+ * questions from earlier lessons in the module (up to 6 questions total).
+ */
+export function buildHardTestOutChallenges(unit: Unit): Challenge[] {
+  if (unit.lessons.length === 0) return [];
+
+  const finalLesson = unit.lessons[unit.lessons.length - 1];
+  const picked: Challenge[] = [...finalLesson.challenges];
+  const pickedIds = new Set(picked.map((ch) => ch.id));
+
+  const earlierChallenges = unit.lessons
+    .slice(0, -1)
+    .flatMap((lesson) => lesson.challenges);
+
+  // Prioritize harder challenge types first: TYPE -> WORD_BANK -> ASSIST -> SELECT
+  const priorityOrder: Record<ChallengeType, number> = {
+    TYPE: 0,
+    WORD_BANK: 1,
+    ASSIST: 2,
+    SELECT: 3,
+  };
+
+  const sortedEarlier = [...earlierChallenges].sort(
+    (a, b) => priorityOrder[a.type] - priorityOrder[b.type]
+  );
+
+  const targetCount = Math.min(6, Math.max(finalLesson.challenges.length, 5));
+  for (const ch of sortedEarlier) {
+    if (picked.length >= targetCount) break;
+    if (!pickedIds.has(ch.id)) {
+      picked.push(ch);
+      pickedIds.add(ch.id);
+    }
+  }
+
+  return picked;
+}

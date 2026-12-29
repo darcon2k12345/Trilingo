@@ -25,6 +25,7 @@ type Props = {
 };
 
 export const Unit = ({
+  id,
   title,
   description,
   accentColor,
@@ -36,9 +37,13 @@ export const Unit = ({
   activeLesson,
   activeLessonPercentage,
 }: Props) => {
+  const unitCompleted =
+    lessons.length > 0 && lessons.every((lesson) => lesson.completed);
+
   return (
     <>
       <UnitBanner
+        unitId={id}
         title={title}
         description={description}
         accentColor={accentColor}
@@ -46,6 +51,7 @@ export const Unit = ({
         vocab={vocab}
         courseTitle={courseTitle}
         courseLocale={courseLocale}
+        unitCompleted={unitCompleted}
       />
       <div className="flex items-center flex-col relative pb-4">
         {lessons.map((lesson, index) => {

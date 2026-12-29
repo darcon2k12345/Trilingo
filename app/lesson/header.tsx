@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Flame, InfinityIcon, Languages, X } from "lucide-react";
+import { Flame, InfinityIcon, Languages, ShieldAlert, X } from "lucide-react";
 
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,9 @@ type Props = {
   showPronunciation: boolean;
   onTogglePronunciation: () => void;
   hasNonLatinScript: boolean;
+  isHardTestOut?: boolean;
+  strikesLeft?: number;
+  maxStrikes?: number;
 };
 
 export const Header = ({
@@ -23,6 +26,9 @@ export const Header = ({
   showPronunciation,
   onTogglePronunciation,
   hasNonLatinScript,
+  isHardTestOut = false,
+  strikesLeft = 3,
+  maxStrikes = 3,
 }: Props) => {
   const { open } = useExitModal();
 
@@ -39,7 +45,12 @@ export const Header = ({
 
       <div className="flex-1 flex items-center gap-x-3">
         <Progress value={Math.min(100, Math.max(0, percentage))} />
-        {combo >= 2 && (
+        {isHardTestOut && (
+          <div className="hidden sm:flex items-center gap-x-1 px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 font-extrabold text-xs uppercase whitespace-nowrap">
+            Hard Test-Out
+          </div>
+        )}
+        {!isHardTestOut && combo >= 2 && (
           <div className="hidden sm:flex items-center gap-x-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-bold text-xs whitespace-nowrap animate-in fade-in">
             <Flame className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
             {combo} in a row
@@ -48,7 +59,7 @@ export const Header = ({
       </div>
 
       <div className="flex items-center gap-x-3">
-        {hasNonLatinScript && (
+        {hasNonLatinScript && !isHardTestOut && (
           <Button
             type="button"
             size="sm"
@@ -62,20 +73,32 @@ export const Header = ({
           </Button>
         )}
 
-        <div className="text-rose-500 flex items-center font-bold">
-          <Image
-            src="/heart.svg"
-            height={28}
-            width={28}
-            alt="Heart"
-            className="mr-1.5"
-          />
-          {hasActiveSubscription ? (
-            <InfinityIcon className="h-6 w-6 stroke-[3] shrink-0" />
-          ) : (
-            hearts
-          )}
-        </div>
+        {isHardTestOut ? (
+          <div
+            className="flex items-center gap-x-1.5 px-3 py-1 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-700 font-extrabold text-sm whitespace-nowrap"
+            title="Remaining tries before failing the Hard Test-Out"
+          >
+            <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0" />
+            <span>
+              {strikesLeft}/{maxStrikes} tries
+            </span>
+          </div>
+        ) : (
+          <div className="text-rose-500 flex items-center font-bold">
+            <Image
+              src="/heart.svg"
+              height={28}
+              width={28}
+              alt="Heart"
+              className="mr-1.5"
+            />
+            {hasActiveSubscription ? (
+              <InfinityIcon className="h-6 w-6 stroke-[3] shrink-0" />
+            ) : (
+              hearts
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

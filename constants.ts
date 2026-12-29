@@ -1,6 +1,8 @@
 export const POINTS_TO_REFILL = 10;
 export const MAX_HEARTS = 5;
 export const XP_PER_CHALLENGE = 10;
+export const HARD_TEST_OUT_BONUS_XP = 50;
+export const HARD_TEST_OUT_STRIKES = 3;
 
 export const quests = [
   {

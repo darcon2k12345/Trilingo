@@ -187,6 +187,46 @@ export function refillUserHearts(state: MobileUserState): MobileUserState {
   return next;
 }
 
+export function recordUnitTestOutSuccess(
+  state: MobileUserState,
+  courseId: number,
+  targetUnitOrder: number,
+  bonusXp: number
+): MobileUserState {
+  const course = CURRICULUM.find((c) => c.id === courseId);
+  if (!course) return state;
+
+  const completedSet = new Set(state.completedChallengeIds);
+  for (const unit of course.units) {
+    if (unit.order <= targetUnitOrder) {
+      for (const lesson of unit.lessons) {
+        for (const ch of lesson.challenges) {
+          completedSet.add(ch.id);
+        }
+      }
+    }
+  }
+
+  const today = todayKey();
+  const nextStreak =
+    state.lastActiveDate === today
+      ? Math.max(1, state.streak)
+      : state.lastActiveDate
+        ? state.streak + 1
+        : Math.max(1, state.streak);
+
+  const next: MobileUserState = {
+    ...state,
+    activeCourseId: courseId,
+    completedChallengeIds: Array.from(completedSet),
+    points: state.points + bonusXp,
+    streak: nextStreak,
+    lastActiveDate: today,
+  };
+  saveUserState(next);
+  return next;
+}
+
 export function buildLeaderboard(state: MobileUserState): LeaderboardEntry[] {
   const activeCourse =
     CURRICULUM.find((c) => c.id === state.activeCourseId) ?? CURRICULUM[0];

@@ -1,29 +1,44 @@
 import React, { useMemo, useState } from "react";
 import {
   CheckCircle,
+  FastForward,
   Flame,
   Infinity as InfinityIcon,
   Languages,
   RotateCcw,
+  ShieldAlert,
   Sparkles,
   Target,
+  Trophy,
   Turtle,
   Volume2,
   X,
   XCircle,
 } from "lucide-react";
 
-import { Challenge, Course, Lesson } from "../../lib/curriculum";
-import { MAX_HEARTS } from "../../constants";
+import {
+  buildHardTestOutChallenges,
+  Challenge,
+  Course,
+  Lesson,
+  Unit,
+} from "../../lib/curriculum";
+import {
+  HARD_TEST_OUT_BONUS_XP,
+  HARD_TEST_OUT_STRIKES,
+  MAX_HEARTS,
+} from "../../constants";
 import { assetPath, MobileUserState } from "./storage";
 import { normalizeAnswer, playSfx, speakMobile } from "./speech";
 
 interface Props {
   course: Course;
   lesson: Lesson;
+  hardTestOutUnit?: Unit | null;
   userState: MobileUserState;
   onSuccess: (challengeId: number, bonusXp: number) => void;
   onMistake: (challengeId: number) => "ok" | "practice" | "subscription" | "hearts";
+  onPassUnitTestOut?: (unit: Unit, bonusXp: number) => void;
   onExit: () => void;
   onOpenShop: () => void;
 }
@@ -40,44 +55,62 @@ const CONFETTI_COLORS = [
 export function LessonScreen({
   course,
   lesson,
+  hardTestOutUnit = null,
   userState,
   onSuccess,
   onMistake,
+  onPassUnitTestOut,
   onExit,
   onOpenShop,
 }: Props) {
+  const isHardTestOut = Boolean(hardTestOutUnit);
+
   const completedSet = useMemo(
     () => new Set(userState.completedChallengeIds),
     [userState.completedChallengeIds]
   );
-  const initialIsPractice = useMemo(
+
+  const initialChallenges = useMemo(
     () =>
-      lesson.challenges.length > 0 &&
-      lesson.challenges.every((ch) => completedSet.has(ch.id)),
-    // Capture once on mount
+      hardTestOutUnit
+        ? buildHardTestOutChallenges(hardTestOutUnit)
+        : lesson.challenges,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
 
-  const [lessonTitle] = useState(lesson.title);
+  const initialIsPractice = useMemo(
+    () =>
+      !isHardTestOut &&
+      lesson.challenges.length > 0 &&
+      lesson.challenges.every((ch) => completedSet.has(ch.id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const [lessonTitle] = useState(
+    hardTestOutUnit ? `${hardTestOutUnit.title}: ${lesson.title}` : lesson.title
+  );
   const [queue, setQueue] = useState<Challenge[]>(() => {
-    if (initialIsPractice) return lesson.challenges;
-    const remaining = lesson.challenges.filter((ch) => !completedSet.has(ch.id));
-    return remaining.length > 0 ? remaining : lesson.challenges;
+    if (isHardTestOut || initialIsPractice) return initialChallenges;
+    const remaining = initialChallenges.filter((ch) => !completedSet.has(ch.id));
+    return remaining.length > 0 ? remaining : initialChallenges;
   });
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [completedCount, setCompletedCount] = useState(() =>
-    initialIsPractice
+    isHardTestOut || initialIsPractice
       ? 0
-      : lesson.challenges.filter((ch) => completedSet.has(ch.id)).length
+      : initialChallenges.filter((ch) => completedSet.has(ch.id)).length
   );
+  const [strikesLeft, setStrikesLeft] = useState(HARD_TEST_OUT_STRIKES);
+  const [testOutFailed, setTestOutFailed] = useState(false);
   const [combo, setCombo] = useState(0);
   const [lastBonus, setLastBonus] = useState(0);
   const [earnedXp, setEarnedXp] = useState(0);
   const [attempts, setAttempts] = useState(0);
   const [correctAttempts, setCorrectAttempts] = useState(0);
-  const [showPronunciation, setShowPronunciation] = useState(true);
+  const [showPronunciation, setShowPronunciation] = useState(!isHardTestOut);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showNoHearts, setShowNoHearts] = useState(false);
   const [showPracticeBanner, setShowPracticeBanner] = useState(initialIsPractice);
@@ -88,7 +121,7 @@ export function LessonScreen({
   const [status, setStatus] = useState<"none" | "correct" | "wrong">("none");
 
   const challenge = queue[activeIndex];
-  const totalChallenges = lesson.challenges.length || 1;
+  const totalChallenges = initialChallenges.length || 1;
   const percentage = Math.min(100, Math.round((completedCount / totalChallenges) * 100));
   const hasNonLatinScript = course.code !== "es";
 
@@ -126,6 +159,18 @@ export function LessonScreen({
     setLastBonus(0);
   };
 
+  const restartTestOut = () => {
+    setQueue(initialChallenges);
+    setActiveIndex(0);
+    setCompletedCount(0);
+    setStrikesLeft(HARD_TEST_OUT_STRIKES);
+    setTestOutFailed(false);
+    setCombo(0);
+    setAttempts(0);
+    setCorrectAttempts(0);
+    resetInputs();
+  };
+
   const evaluateAnswer = (): boolean => {
     if (!challenge) return false;
     if (challenge.type === "SELECT" || challenge.type === "ASSIST") {
@@ -153,25 +198,60 @@ export function LessonScreen({
   const handleCheck = () => {
     if (!challenge) return;
 
-    if (status === "correct" || status === "wrong") {
+    if (status === "wrong") {
+      if (isHardTestOut && strikesLeft <= 0) {
+        setTestOutFailed(true);
+        return;
+      }
+      setActiveIndex((cur) => cur + 1);
+      resetInputs();
+      return;
+    }
+
+    if (status === "correct") {
       const nextIdx = activeIndex + 1;
       setActiveIndex(nextIdx);
       resetInputs();
       if (nextIdx >= queue.length) {
         playSfx("/finish.mp3");
+        if (hardTestOutUnit && onPassUnitTestOut) {
+          onPassUnitTestOut(hardTestOutUnit, HARD_TEST_OUT_BONUS_XP);
+        }
       }
       return;
     }
 
     if (!hasAnswer) return;
 
-    if (!initialIsPractice && !userState.isPro && userState.hearts === 0) {
+    if (
+      !isHardTestOut &&
+      !initialIsPractice &&
+      !userState.isPro &&
+      userState.hearts === 0
+    ) {
       setShowNoHearts(true);
       return;
     }
 
     setAttempts((n) => n + 1);
     const isCorrect = evaluateAnswer();
+
+    if (isHardTestOut) {
+      if (isCorrect) {
+        playSfx("/correct.wav");
+        setStatus("correct");
+        setCombo((c) => c + 1);
+        setCorrectAttempts((n) => n + 1);
+        setCompletedCount((prev) => Math.min(prev + 1, totalChallenges));
+      } else {
+        playSfx("/incorrect.wav");
+        setStatus("wrong");
+        setCombo(0);
+        setStrikesLeft((prev) => Math.max(0, prev - 1));
+        setQueue((prev) => [...prev, challenge]);
+      }
+      return;
+    }
 
     if (isCorrect) {
       const nextCombo = combo + 1;
@@ -197,7 +277,48 @@ export function LessonScreen({
     }
   };
 
-  // Lesson Completed Screen
+  // Hard Test-Out Failed Screen
+  if (testOutFailed && hardTestOutUnit) {
+    return (
+      <div className="fixed inset-0 z-50 bg-white flex flex-col safe-top safe-bottom">
+        <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-y-5">
+          <img
+            src={assetPath("/mascot_bad.svg")}
+            alt="Test-out failed"
+            className="h-24 w-24"
+          />
+          <span className="inline-flex items-center gap-x-1.5 text-xs font-extrabold uppercase text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-full">
+            <ShieldAlert className="h-3.5 w-3.5" />
+            Out of tries
+          </span>
+          <h1 className="text-2xl font-extrabold text-neutral-800">
+            {hardTestOutUnit.title} Hard Test-Out Failed
+          </h1>
+          <p className="text-sm text-slate-500 max-w-xs">
+            You used all {HARD_TEST_OUT_STRIKES} tries — no regular hearts were lost! Check the Guidebook or try again.
+          </p>
+        </div>
+        <div className="p-4 border-t-2 border-slate-200 space-y-2.5">
+          <button
+            type="button"
+            onClick={restartTestOut}
+            className="w-full py-3.5 rounded-2xl bg-green-500 border-b-4 border-green-600 text-white font-extrabold uppercase tracking-wide"
+          >
+            Try Again
+          </button>
+          <button
+            type="button"
+            onClick={onExit}
+            className="w-full py-3 rounded-2xl text-slate-500 font-extrabold uppercase text-sm"
+          >
+            Back to Path
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Lesson / Hard Test-Out Completed Screen
   if (!challenge) {
     const accuracy =
       attempts > 0 ? Math.round((correctAttempts / attempts) * 100) : 100;
@@ -227,12 +348,27 @@ export function LessonScreen({
             className="h-24 w-24"
           />
           <div className="space-y-2">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-green-600 flex items-center justify-center gap-x-1.5">
-              <Sparkles className="h-4 w-4" />
-              {lessonTitle} complete
+            <p
+              className={`text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-x-1.5 ${
+                isHardTestOut ? "text-indigo-600" : "text-green-600"
+              }`}
+            >
+              {isHardTestOut ? (
+                <>
+                  <Trophy className="h-4 w-4" />
+                  {hardTestOutUnit?.title} Hard Test-Out Passed
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  {lessonTitle} complete
+                </>
+              )}
             </p>
             <h1 className="text-2xl font-extrabold text-neutral-800">
-              Great job! You mastered this lesson.
+              {isHardTestOut
+                ? `Module skipped! ${hardTestOutUnit?.title} unlocked.`
+                : "Great job! You mastered this lesson."}
             </h1>
           </div>
 
@@ -243,22 +379,36 @@ export function LessonScreen({
               </div>
               <div className="rounded-2xl bg-white py-4 font-extrabold text-lg text-amber-500 flex items-center justify-center gap-x-1">
                 <img src={assetPath("/points.svg")} alt="XP" className="h-5 w-5" />
-                {Math.max(earnedXp, totalChallenges * 10)}
+                {isHardTestOut
+                  ? HARD_TEST_OUT_BONUS_XP
+                  : Math.max(earnedXp, totalChallenges * 10)}
               </div>
             </div>
-            <div className="rounded-2xl border-2 border-rose-500 bg-rose-500">
-              <div className="py-1 text-white font-extrabold text-[11px] uppercase">
-                Hearts
+            {isHardTestOut ? (
+              <div className="rounded-2xl border-2 border-indigo-500 bg-indigo-500">
+                <div className="py-1 text-white font-extrabold text-[11px] uppercase">
+                  Tries
+                </div>
+                <div className="rounded-2xl bg-white py-4 font-extrabold text-lg text-indigo-600 flex items-center justify-center gap-x-1">
+                  <FastForward className="h-5 w-5" />
+                  {strikesLeft}/{HARD_TEST_OUT_STRIKES}
+                </div>
               </div>
-              <div className="rounded-2xl bg-white py-4 font-extrabold text-lg text-rose-500 flex items-center justify-center gap-x-1">
-                <img src={assetPath("/heart.svg")} alt="Hearts" className="h-5 w-5" />
-                {userState.isPro ? (
-                  <InfinityIcon className="h-5 w-5 stroke-[3]" />
-                ) : (
-                  userState.hearts
-                )}
+            ) : (
+              <div className="rounded-2xl border-2 border-rose-500 bg-rose-500">
+                <div className="py-1 text-white font-extrabold text-[11px] uppercase">
+                  Hearts
+                </div>
+                <div className="rounded-2xl bg-white py-4 font-extrabold text-lg text-rose-500 flex items-center justify-center gap-x-1">
+                  <img src={assetPath("/heart.svg")} alt="Hearts" className="h-5 w-5" />
+                  {userState.isPro ? (
+                    <InfinityIcon className="h-5 w-5 stroke-[3]" />
+                  ) : (
+                    userState.hearts
+                  )}
+                </div>
               </div>
-            </div>
+            )}
             <div className="rounded-2xl border-2 border-sky-500 bg-sky-500">
               <div className="py-1 text-white font-extrabold text-[11px] uppercase">
                 Accuracy
@@ -311,12 +461,14 @@ export function LessonScreen({
 
         <div className="flex-1 h-4 rounded-full bg-slate-200 overflow-hidden">
           <div
-            className="h-full bg-green-500 rounded-full transition-all duration-300"
+            className={`h-full rounded-full transition-all duration-300 ${
+              isHardTestOut ? "bg-indigo-500" : "bg-green-500"
+            }`}
             style={{ width: `${percentage}%` }}
           />
         </div>
 
-        {hasNonLatinScript && (
+        {hasNonLatinScript && !isHardTestOut && (
           <button
             type="button"
             onClick={() => setShowPronunciation((v) => !v)}
@@ -331,17 +483,32 @@ export function LessonScreen({
           </button>
         )}
 
-        <div className="flex items-center font-extrabold text-rose-500 text-sm">
-          <img src={assetPath("/heart.svg")} alt="Hearts" className="h-6 w-6 mr-1" />
-          {userState.isPro ? (
-            <InfinityIcon className="h-5 w-5 stroke-[3]" />
-          ) : (
-            userState.hearts
-          )}
-        </div>
+        {isHardTestOut ? (
+          <div className="flex items-center gap-x-1 px-2.5 py-1 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-700 font-extrabold text-xs whitespace-nowrap">
+            <ShieldAlert className="h-3.5 w-3.5" />
+            {strikesLeft}/{HARD_TEST_OUT_STRIKES}
+          </div>
+        ) : (
+          <div className="flex items-center font-extrabold text-rose-500 text-sm">
+            <img src={assetPath("/heart.svg")} alt="Hearts" className="h-6 w-6 mr-1" />
+            {userState.isPro ? (
+              <InfinityIcon className="h-5 w-5 stroke-[3]" />
+            ) : (
+              userState.hearts
+            )}
+          </div>
+        )}
       </header>
 
-      {showPracticeBanner && (
+      {isHardTestOut && (
+        <div className="bg-indigo-50 border-b border-indigo-200 px-4 py-2 flex items-center justify-between text-xs font-bold text-indigo-700">
+          <span>
+            Hard Test-Out ({hardTestOutUnit?.title}): No hints · {HARD_TEST_OUT_STRIKES} tries max
+          </span>
+        </div>
+      )}
+
+      {showPracticeBanner && !isHardTestOut && (
         <div className="bg-sky-50 border-b border-sky-200 px-4 py-2 flex items-center justify-between text-xs font-bold text-sky-700">
           <span>Practice mode: earn XP and regain hearts without losing any!</span>
           <button
@@ -361,7 +528,7 @@ export function LessonScreen({
             <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
               {badgeLabel}
             </span>
-            {combo >= 2 && (
+            {!isHardTestOut && combo >= 2 && (
               <span className="inline-flex items-center gap-x-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-extrabold text-xs">
                 <Flame className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
                 {combo} in a row
@@ -607,7 +774,7 @@ export function LessonScreen({
               />
               <p className="text-xs text-slate-500">
                 Romaji, Pinyin, and Latin spelling are accepted.
-                {challenge.hint && showPronunciation && (
+                {!isHardTestOut && challenge.hint && showPronunciation && (
                   <span className="ml-2 font-bold text-sky-600">
                     Hint: {challenge.hint}
                   </span>
@@ -647,7 +814,13 @@ export function LessonScreen({
             <div className="flex items-center gap-x-2.5 text-rose-700 font-extrabold">
               <XCircle className="h-6 w-6 shrink-0" />
               <div className="text-sm">
-                <p>Not quite — we&apos;ll review this again!</p>
+                <p>
+                  {isHardTestOut
+                    ? strikesLeft > 0
+                      ? `Wrong! ${strikesLeft} ${strikesLeft === 1 ? "try" : "tries"} left.`
+                      : "No tries left — Test-Out failed."
+                    : "Not quite — we'll review this again!"}
+                </p>
                 {correctSolution && (
                   <p className="font-semibold mt-0.5">
                     Answer: <span className="underline">{correctSolution}</span>

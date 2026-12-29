@@ -6,14 +6,19 @@ import Confetti from "react-confetti";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { useAudio, useWindowSize, useMount } from "react-use";
-import { Sparkles, Target } from "lucide-react";
+import { FastForward, ShieldAlert, Sparkles, Target, Trophy } from "lucide-react";
 
 import { reduceHearts } from "@/actions/user-progress";
-import { upsertChallengeProgress } from "@/actions/challenge-progress";
+import {
+  completeUnitTestOut,
+  upsertChallengeProgress,
+} from "@/actions/challenge-progress";
+import { HARD_TEST_OUT_BONUS_XP, HARD_TEST_OUT_STRIKES } from "@/constants";
 import { useHeartsModal } from "@/store/use-hearts-modal";
 import { usePracticeModal } from "@/store/use-practice-modal";
 import { NormalizedChallenge } from "@/db/queries";
 import { normalizeAnswer } from "@/lib/speech";
+import { Button } from "@/components/ui/button";
 
 import { Header } from "./header";
 import { Footer } from "./footer";
@@ -22,6 +27,9 @@ import { ResultCard } from "./result-card";
 import { QuestionBubble } from "./question-bubble";
 
 type Props = {
+  mode?: "standard" | "hard-test-out";
+  unitId?: number;
+  unitTitle?: string;
   initialPercentage: number;
   initialHearts: number;
   initialLessonId: number;
@@ -33,6 +41,9 @@ type Props = {
 };
 
 export const Quiz = ({
+  mode = "standard",
+  unitId,
+  unitTitle,
   initialPercentage,
   initialHearts,
   initialLessonId,
@@ -42,11 +53,13 @@ export const Quiz = ({
   courseCode,
   lessonTitle,
 }: Props) => {
+  const isHardTestOut = mode === "hard-test-out";
+
   const { open: openHeartsModal } = useHeartsModal();
   const { open: openPracticeModal } = usePracticeModal();
 
   useMount(() => {
-    if (initialPercentage === 100) {
+    if (!isHardTestOut && initialPercentage === 100) {
       openPracticeModal();
     }
   });
@@ -63,11 +76,14 @@ export const Quiz = ({
 
   const [lessonId] = useState(initialLessonId);
   const [completedLessonTitle] = useState(lessonTitle);
+  const [frozenUnitTitle] = useState(unitTitle ?? "Module");
   const [hearts, setHearts] = useState(initialHearts);
+  const [strikesLeft, setStrikesLeft] = useState(HARD_TEST_OUT_STRIKES);
+  const [testOutFailed, setTestOutFailed] = useState(false);
+  const [testOutSaved, setTestOutSaved] = useState(false);
 
-  // Build initial queue starting from first uncompleted challenge (or all if practice)
   const [queue, setQueue] = useState<NormalizedChallenge[]>(() => {
-    if (initialPercentage === 100) {
+    if (isHardTestOut || initialPercentage === 100) {
       return initialLessonChallenges;
     }
     const remaining = initialLessonChallenges.filter((ch) => !ch.completed);
@@ -76,7 +92,7 @@ export const Quiz = ({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [completedCount, setCompletedCount] = useState(() =>
-    initialPercentage === 100
+    isHardTestOut || initialPercentage === 100
       ? 0
       : initialLessonChallenges.filter((ch) => ch.completed).length
   );
@@ -85,9 +101,8 @@ export const Quiz = ({
   const [combo, setCombo] = useState(0);
   const [earnedXp, setEarnedXp] = useState(0);
   const [lastBonus, setLastBonus] = useState(0);
-  const [showPronunciation, setShowPronunciation] = useState(true);
+  const [showPronunciation, setShowPronunciation] = useState(!isHardTestOut);
 
-  // Per-challenge answer state
   const [selectedOption, setSelectedOption] = useState<number>();
   const [selectedTokens, setSelectedTokens] = useState<number[]>([]);
   const [typedValue, setTypedValue] = useState("");
@@ -172,14 +187,33 @@ export const Quiz = ({
     if (!challenge) return;
 
     if (status === "wrong") {
-      // Advance to next item (the missed question was re-queued at the end!)
+      if (isHardTestOut && strikesLeft <= 0) {
+        setTestOutFailed(true);
+        return;
+      }
       setActiveIndex((cur) => cur + 1);
       resetInputs();
       return;
     }
 
     if (status === "correct") {
-      setActiveIndex((cur) => cur + 1);
+      const nextIdx = activeIndex + 1;
+      if (isHardTestOut && nextIdx >= queue.length && unitId && !testOutSaved) {
+        setTestOutSaved(true);
+        startTransition(() => {
+          completeUnitTestOut(unitId)
+            .then(() => {
+              setActiveIndex(nextIdx);
+              resetInputs();
+            })
+            .catch(() => {
+              setTestOutSaved(false);
+              toast.error("Could not save test-out progress. Please retry.");
+            });
+        });
+        return;
+      }
+      setActiveIndex(nextIdx);
       resetInputs();
       return;
     }
@@ -188,6 +222,23 @@ export const Quiz = ({
 
     const isCorrect = evaluateAnswer();
     setTotalAttempts((n) => n + 1);
+
+    if (isHardTestOut) {
+      if (isCorrect) {
+        correctControls.play();
+        setStatus("correct");
+        setCombo((c) => c + 1);
+        setCorrectAttempts((n) => n + 1);
+        setCompletedCount((prev) => Math.min(prev + 1, totalLessonChallenges));
+      } else {
+        incorrectControls.play();
+        setStatus("wrong");
+        setCombo(0);
+        setStrikesLeft((prev) => Math.max(0, prev - 1));
+        setQueue((prev) => [...prev, challenge]);
+      }
+      return;
+    }
 
     if (isCorrect) {
       const nextCombo = combo + 1;
@@ -231,7 +282,6 @@ export const Quiz = ({
             incorrectControls.play();
             setStatus("wrong");
             setCombo(0);
-            // Re-queue missed challenge at the end so the learner practices it again
             setQueue((prev) => [...prev, challenge]);
 
             if (!response?.error) {
@@ -245,6 +295,56 @@ export const Quiz = ({
     }
   };
 
+  // Hard Test-Out Failed Screen
+  if (testOutFailed) {
+    return (
+      <div className="flex flex-col h-full">
+        <div className="flex-1 flex flex-col gap-y-6 max-w-md mx-auto text-center items-center justify-center px-6">
+          <Image
+            src="/mascot_bad.svg"
+            alt="Test-out failed"
+            height={100}
+            width={100}
+          />
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-x-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-full">
+              <ShieldAlert className="h-3.5 w-3.5" />
+              Out of tries
+            </span>
+            <h1 className="text-2xl lg:text-3xl font-extrabold text-neutral-800">
+              {frozenUnitTitle} Hard Test-Out Failed
+            </h1>
+            <p className="text-slate-500 text-sm lg:text-base">
+              You used all {HARD_TEST_OUT_STRIKES} tries — no regular hearts were lost! Brush up in the Guidebook or try the test-out again.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 w-full pt-2">
+            <Button
+              variant="secondary"
+              size="lg"
+              className="flex-1"
+              onClick={() => window.location.reload()}
+            >
+              Try Again
+            </Button>
+            <Button
+              variant="default"
+              size="lg"
+              className="flex-1"
+              onClick={() => {
+                router.push("/learn");
+                router.refresh();
+              }}
+            >
+              Back to Path
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Lesson / Hard Test-Out Completed Screen
   if (!challenge) {
     const accuracy =
       totalAttempts > 0
@@ -269,17 +369,51 @@ export const Quiz = ({
             width={110}
           />
           <div className="space-y-2">
-            <p className="text-sm font-bold uppercase tracking-wider text-green-600 flex items-center justify-center gap-x-1.5">
-              <Sparkles className="h-4 w-4" />
-              {completedLessonTitle} complete
+            <p
+              className={`text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-x-1.5 ${
+                isHardTestOut ? "text-indigo-600" : "text-green-600"
+              }`}
+            >
+              {isHardTestOut ? (
+                <>
+                  <Trophy className="h-4 w-4" />
+                  {frozenUnitTitle} Hard Test-Out Passed
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  {completedLessonTitle} complete
+                </>
+              )}
             </p>
             <h1 className="text-2xl lg:text-3xl font-extrabold text-neutral-800">
-              Great job! You mastered this lesson.
+              {isHardTestOut
+                ? `Module skipped! All lessons in ${frozenUnitTitle} unlocked.`
+                : "Great job! You mastered this lesson."}
             </h1>
           </div>
           <div className="grid grid-cols-3 gap-3 w-full">
-            <ResultCard variant="points" value={Math.max(earnedXp, initialLessonChallenges.length * 10)} />
-            <ResultCard variant="hearts" value={hearts} />
+            <ResultCard
+              variant="points"
+              value={
+                isHardTestOut
+                  ? HARD_TEST_OUT_BONUS_XP
+                  : Math.max(earnedXp, initialLessonChallenges.length * 10)
+              }
+            />
+            {isHardTestOut ? (
+              <div className="rounded-2xl border-2 w-full bg-indigo-500 border-indigo-500">
+                <div className="p-1.5 text-white rounded-t-xl font-bold text-center uppercase text-xs">
+                  Tries Left
+                </div>
+                <div className="rounded-2xl bg-white items-center flex justify-center p-6 font-bold text-lg text-indigo-600 gap-x-1.5">
+                  <FastForward className="h-6 w-6 shrink-0" />
+                  {strikesLeft}/{HARD_TEST_OUT_STRIKES}
+                </div>
+              </div>
+            ) : (
+              <ResultCard variant="hearts" value={hearts} />
+            )}
             <div className="rounded-2xl border-2 w-full bg-sky-500 border-sky-500">
               <div className="p-1.5 text-white rounded-t-xl font-bold text-center uppercase text-xs">
                 Accuracy
@@ -306,11 +440,7 @@ export const Quiz = ({
   const promptTitle =
     challenge.type === "ASSIST"
       ? "Select the correct meaning"
-      : challenge.type === "WORD_BANK"
-        ? challenge.question
-        : challenge.type === "TYPE"
-          ? challenge.question
-          : challenge.question;
+      : challenge.question;
 
   const badgeLabel =
     challenge.type === "WORD_BANK"
@@ -333,14 +463,24 @@ export const Quiz = ({
         showPronunciation={showPronunciation}
         onTogglePronunciation={() => setShowPronunciation((v) => !v)}
         hasNonLatinScript={hasNonLatinScript}
+        isHardTestOut={isHardTestOut}
+        strikesLeft={strikesLeft}
+        maxStrikes={HARD_TEST_OUT_STRIKES}
       />
       <div className="flex-1 overflow-y-auto">
         <div className="min-h-full flex items-center justify-center py-8">
           <div className="lg:min-h-[360px] lg:w-[640px] w-full px-6 lg:px-0 flex flex-col gap-y-8">
             <div className="space-y-2 text-center lg:text-start">
-              <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
-                {badgeLabel}
-              </span>
+              <div className="flex items-center justify-center lg:justify-start gap-x-2">
+                <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
+                  {badgeLabel}
+                </span>
+                {isHardTestOut && (
+                  <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                    Hard Mode · No Hints
+                  </span>
+                )}
+              </div>
               <h1 className="text-xl lg:text-3xl font-extrabold text-neutral-800">
                 {promptTitle}
               </h1>
@@ -380,7 +520,7 @@ export const Quiz = ({
                 onClearTokens={() => setSelectedTokens([])}
                 typedValue={typedValue}
                 onTypedChange={setTypedValue}
-                hint={challenge.hint}
+                hint={isHardTestOut ? undefined : challenge.hint}
                 onSubmitEnter={onContinue}
               />
             </div>

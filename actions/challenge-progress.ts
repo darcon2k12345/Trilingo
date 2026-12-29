@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
-import { MAX_HEARTS, XP_PER_CHALLENGE } from "@/constants";
+import { HARD_TEST_OUT_BONUS_XP, MAX_HEARTS, XP_PER_CHALLENGE } from "@/constants";
 import { getSessionUserId } from "@/lib/auth";
-import { findChallengeById } from "@/lib/curriculum";
+import { findChallengeById, findUnitById } from "@/lib/curriculum";
 import { ensureStoredUser, todayDateString, updateStoredUser } from "@/lib/local-store";
 
 export const upsertChallengeProgress = async (
@@ -65,4 +65,62 @@ export const upsertChallengeProgress = async (
   revalidatePath(`/lesson/${found.lesson.id}`);
 
   return { ok: true as const };
+};
+
+export const completeUnitTestOut = async (unitId: number) => {
+  const userId = getSessionUserId();
+  ensureStoredUser(userId);
+
+  const found = findUnitById(unitId);
+  if (!found) {
+    throw new Error("Unit not found");
+  }
+
+  const { course, unit: targetUnit } = found;
+  const today = todayDateString();
+
+  // Mark all lessons in this unit (and any earlier units in the same course) complete
+  const unitsToComplete = course.units.filter(
+    (u) => u.order <= targetUnit.order
+  );
+
+  updateStoredUser(userId, (u) => {
+    const completedSet = new Set(u.completedChallengeIds);
+    let newlyCompletedLessons = 0;
+
+    for (const unit of unitsToComplete) {
+      for (const lesson of unit.lessons) {
+        const wasComplete =
+          lesson.challenges.length > 0 &&
+          lesson.challenges.every((ch) => completedSet.has(ch.id));
+        for (const ch of lesson.challenges) {
+          completedSet.add(ch.id);
+        }
+        if (!wasComplete && lesson.challenges.length > 0) {
+          newlyCompletedLessons += 1;
+        }
+      }
+    }
+
+    const nextStreak =
+      u.lastActiveDate === today ? Math.max(1, u.streak) : u.streak + 1;
+
+    return {
+      ...u,
+      activeCourseId: course.id,
+      completedChallengeIds: Array.from(completedSet),
+      points: u.points + HARD_TEST_OUT_BONUS_XP,
+      streak: nextStreak,
+      lastActiveDate: today,
+      lessonsCompleted: u.lessonsCompleted + newlyCompletedLessons,
+    };
+  });
+
+  revalidatePath("/learn");
+  revalidatePath("/lesson");
+  revalidatePath("/courses");
+  revalidatePath("/quests");
+  revalidatePath("/leaderboard");
+
+  return { ok: true as const, bonusXp: HARD_TEST_OUT_BONUS_XP };
 };

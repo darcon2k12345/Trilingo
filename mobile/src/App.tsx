@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   Crown,
+  FastForward,
   Flame,
   Globe,
   Infinity as InfinityIcon,
@@ -27,6 +28,7 @@ import {
   MobileUserState,
   recordChallengeMistake,
   recordChallengeSuccess,
+  recordUnitTestOutSuccess,
   refillUserHearts,
   saveUserState,
 } from "./storage";
@@ -50,6 +52,7 @@ export function App() {
   const [userState, setUserState] = useState<MobileUserState>(() => loadUserState());
   const [tab, setTab] = useState<Tab>("learn");
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [hardTestOutUnit, setHardTestOutUnit] = useState<Unit | null>(null);
   const [guidebookUnit, setGuidebookUnit] = useState<Unit | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [draftName, setDraftName] = useState(userState.userName);
@@ -72,8 +75,9 @@ export function App() {
         setGuidebookUnit(null);
         return true;
       }
-      if (activeLesson) {
+      if (activeLesson || hardTestOutUnit) {
         setActiveLesson(null);
+        setHardTestOutUnit(null);
         return true;
       }
       if (tab !== "learn") {
@@ -82,7 +86,7 @@ export function App() {
       }
       return false;
     };
-  }, [profileOpen, guidebookUnit, activeLesson, tab]);
+  }, [profileOpen, guidebookUnit, activeLesson, hardTestOutUnit, tab]);
 
   const activeCourse = useMemo(
     () =>
@@ -186,12 +190,17 @@ export function App() {
     );
   }
 
-  // Full-screen Lesson Player
-  if (activeLesson) {
+  // Full-screen Lesson Player (standard lesson or Hard Test-Out unit skip)
+  if (activeLesson || hardTestOutUnit) {
+    const lessonForPlayer =
+      activeLesson ??
+      hardTestOutUnit!.lessons[hardTestOutUnit!.lessons.length - 1];
+
     return (
       <LessonScreen
         course={activeCourse}
-        lesson={activeLesson}
+        lesson={lessonForPlayer}
+        hardTestOutUnit={hardTestOutUnit}
         userState={userState}
         onSuccess={(challengeId, bonusXp) => {
           setUserState((prev) =>
@@ -207,9 +216,18 @@ export function App() {
           });
           return outcome;
         }}
-        onExit={() => setActiveLesson(null)}
+        onPassUnitTestOut={(unit, bonusXp) => {
+          setUserState((prev) =>
+            recordUnitTestOutSuccess(prev, activeCourse.id, unit.order, bonusXp)
+          );
+        }}
+        onExit={() => {
+          setActiveLesson(null);
+          setHardTestOutUnit(null);
+        }}
         onOpenShop={() => {
           setActiveLesson(null);
+          setHardTestOutUnit(null);
           setTab("shop");
         }}
       />
@@ -318,10 +336,15 @@ export function App() {
 
               {activeCourse.units.map((unit) => {
                 const bg = BANNER_BG[unit.accentColor] ?? "bg-green-500";
+                const unitCompleted =
+                  unit.lessons.length > 0 &&
+                  unit.lessons.every((l) =>
+                    l.challenges.every((ch) => completedSet.has(ch.id))
+                  );
                 return (
                   <section key={unit.id} className="space-y-2">
                     <div
-                      className={`rounded-2xl p-4 text-white shadow-sm flex items-center justify-between gap-x-3 ${bg}`}
+                      className={`rounded-2xl p-4 text-white shadow-sm space-y-3 ${bg}`}
                     >
                       <div className="space-y-1">
                         <h2 className="text-lg font-extrabold">{unit.title}</h2>
@@ -329,14 +352,26 @@ export function App() {
                           {unit.description}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setGuidebookUnit(unit)}
-                        className="shrink-0 px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 border-2 border-b-4 border-white/30 active:border-b-2 text-white text-xs font-extrabold uppercase flex items-center gap-x-1.5"
-                      >
-                        <NotebookText className="h-4 w-4" />
-                        Guide
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {!unitCompleted && (
+                          <button
+                            type="button"
+                            onClick={() => setHardTestOutUnit(unit)}
+                            className="px-3 py-2 rounded-xl bg-black/20 hover:bg-black/30 border-2 border-b-4 border-white/30 active:border-b-2 text-white text-xs font-extrabold uppercase flex items-center gap-x-1.5"
+                          >
+                            <FastForward className="h-4 w-4" />
+                            Skip (Hard)
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setGuidebookUnit(unit)}
+                          className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 border-2 border-b-4 border-white/30 active:border-b-2 text-white text-xs font-extrabold uppercase flex items-center gap-x-1.5"
+                        >
+                          <NotebookText className="h-4 w-4" />
+                          Guide
+                        </button>
+                      </div>
                     </div>
 
                     <div className="flex flex-col items-center pb-4">
