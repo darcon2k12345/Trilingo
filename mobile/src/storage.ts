@@ -47,8 +47,8 @@ const SEED_LEARNERS: Omit<LeaderboardEntry, "isCurrentUser">[] = [
     userImageSrc: "/boy.svg",
     points: 540,
     streak: 14,
-    courseTitle: "Spanish",
-    courseFlag: "/es.svg",
+    courseTitle: "Venezuelan Spanish",
+    courseFlag: "/ve.svg",
   },
   {
     userId: "seed-meiling",
@@ -92,8 +92,8 @@ const SEED_LEARNERS: Omit<LeaderboardEntry, "isCurrentUser">[] = [
     userImageSrc: "/mascot.svg",
     points: 40,
     streak: 1,
-    courseTitle: "Spanish",
-    courseFlag: "/es.svg",
+    courseTitle: "Venezuelan Spanish",
+    courseFlag: "/ve.svg",
   },
 ];
 

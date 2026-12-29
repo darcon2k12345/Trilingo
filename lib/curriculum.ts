@@ -50,7 +50,7 @@ export interface Unit {
   courseId: number;
   title: string;
   description: string;
-  accentColor: string; // Tailwind bg class e.g. "bg-green-500"
+  accentColor: string; // Tailwind bg class mapped in UnitBanner & mobile App
   order: number;
   grammarTip: string;
   vocab: VocabEntry[];
@@ -146,7 +146,6 @@ function makeWordBank(
   meta?: { subtext?: string; speakText?: string; displayAnswer?: string }
 ): Challenge {
   const challengeId = nextChallengeId++;
-  // Deterministic interleave so SSR and client hydration always match
   const bank: { text: string; pronunciation?: string }[] = [
     ...correctTokens.map((t) => ({
       text: t,
@@ -154,7 +153,6 @@ function makeWordBank(
     })),
     ...distractors,
   ];
-  // Stable deterministic shuffle by challengeId
   const seeded = bank
     .map((item, idx) => ({
       item,
@@ -203,210 +201,205 @@ function makeType(
 }
 
 // ============================================================================
-// 1. SPANISH COURSE
+// 1. VENEZUELAN SPANISH COURSE (5 Units · 20 Lessons)
 // ============================================================================
-const spanishCourse: Course = {
+const venezuelanSpanishCourse: Course = {
   id: 1,
   code: "es",
-  title: "Spanish",
-  nativeTitle: "Español",
-  tagline: "Warm greetings, everyday café phrases, and travel essentials.",
-  locale: "es-ES",
-  scriptLabel: "Latin + accents",
-  imageSrc: "/es.svg",
+  title: "Venezuelan Spanish",
+  nativeTitle: "Español venezolano",
+  tagline:
+    "Authentic Venezuelan greetings, arepas & café culture, criollo modismos, and regional speech.",
+  locale: "es-VE",
+  scriptLabel: "Modismos · es-VE",
+  imageSrc: "/ve.svg",
   units: [
     {
       id: 101,
       courseId: 1,
       title: "Unit 1",
-      description: "Everyday foundations: greetings, people, and café basics",
+      description: "Saludos y Panas: Venezuelan greetings, people, and warm basics",
       accentColor: "bg-green-500",
       order: 1,
       grammarTip:
-        "Spanish nouns have grammatical gender: use 'el' for masculine nouns (el hombre, el café) and 'la' for feminine nouns (la mujer, la manzana).",
+        "Venezuelans love warm, friendly greetings! Say '¡Épale!' (Hey!) or '¿Qué más?' (What's up?) to friends, '¡Chévere!' when something is great, and 'A la orden' to mean 'You're welcome / Happy to help.'",
       vocab: [
-        { term: "Hola", meaning: "Hello" },
-        { term: "Buenos días", meaning: "Good morning" },
-        { term: "Gracias", meaning: "Thank you" },
-        { term: "Por favor", meaning: "Please" },
+        { term: "¡Épale!", meaning: "Hey there! / Hi!" },
+        { term: "¿Qué más?", meaning: "What's up? / How's it going?" },
+        { term: "¡Chévere!", meaning: "Cool! / Great! / Sounds good!" },
+        { term: "A la orden", meaning: "You're welcome / At your service" },
+        { term: "el pana", meaning: "close friend / buddy" },
+        { term: "el chamo / la chama", meaning: "guy / girl (young person)" },
         { term: "el hombre", meaning: "the man", audioSrc: "/es_man.mp3" },
         { term: "la mujer", meaning: "the woman", audioSrc: "/es_woman.mp3" },
-        { term: "el agua", meaning: "the water" },
-        { term: "el café", meaning: "the coffee" },
       ],
       lessons: [
         {
           id: 1001,
           unitId: 101,
-          title: "Greetings & Politeness",
-          topic: "Say hello, please, and thank you",
+          title: "Venezuelan Greetings",
+          topic: "Say ¡Épale!, ¿Qué más?, and ¡Chévere!",
           order: 1,
           challenges: [
-            makeSelect(1001, 1, 'How do you say "Hello"?', [
-              { text: "Hola", correct: true },
-              { text: "Adiós", correct: false },
-              { text: "Gracias", correct: false },
+            makeSelect(1001, 1, 'How do Venezuelans casually say "Hey there!"?', [
+              { text: "¡Épale!", correct: true },
+              { text: "¡Chao!", correct: false },
+              { text: "Con permiso", correct: false },
             ]),
             makeAssist(
               1001,
               2,
-              "Buenos días",
+              "¿Qué más?",
               [
-                { text: "Good morning", correct: true },
+                { text: "What's up? / How's it going?", correct: true },
                 { text: "Good night", correct: false },
-                { text: "See you later", correct: false },
+                { text: "Where is the bus?", correct: false },
               ],
-              { speakText: "Buenos días" }
+              { speakText: "¿Qué más?" }
             ),
-            makeSelect(1001, 3, 'Which phrase means "Thank you"?', [
-              { text: "Por favor", correct: false },
-              { text: "Gracias", correct: true },
-              { text: "Hola", correct: false },
+            makeSelect(1001, 3, 'Which iconic word means "Cool / Awesome / Great"?', [
+              { text: "¡Chévere!", correct: true },
+              { text: "Ahorita", correct: false },
+              { text: "La cola", correct: false },
             ]),
             makeWordBank(
               1001,
               4,
-              'Translate: "Good morning, please"',
-              ["Buenos", "días", "por", "favor"],
-              [{ text: "adiós" }, { text: "agua" }],
+              'Build: "Hey, what\'s up?"',
+              ["¡Épale,", "qué", "más?"],
+              [{ text: "chao" }, { text: "arepa" }],
               undefined,
-              { speakText: "Buenos días, por favor", displayAnswer: "Buenos días, por favor" }
+              { speakText: "¡Épale, qué más?", displayAnswer: "¡Épale, qué más?" }
             ),
             makeType(
               1001,
               5,
-              'Type "Goodbye" in Spanish',
-              ["adios", "adiós"],
-              "Adiós",
-              { hint: "Starts with A..." }
+              'Type the Venezuelan word for "Cool / Great"',
+              ["chevere", "chévere", "¡chévere!", "!chevere!"],
+              "¡Chévere!",
+              { hint: "Starts with Ch..." }
             ),
           ],
         },
         {
           id: 1002,
           unitId: 101,
-          title: "People & Characters",
-          topic: "Meet el hombre, la mujer, and friends",
+          title: "People & Panas",
+          topic: "Meet el pana, el chamo, la chama, and friends",
           order: 2,
           challenges: [
-            makeSelect(1002, 1, 'Which one of these is "the man"?', [
-              { text: "el hombre", correct: true, imageSrc: "/man.svg", audioSrc: "/es_man.mp3" },
+            makeSelect(1002, 1, 'Which one means "close friend / buddy"?', [
+              { text: "el pana", correct: true, imageSrc: "/robot.svg", audioSrc: "/es_robot.mp3" },
+              { text: "el hombre", correct: false, imageSrc: "/man.svg", audioSrc: "/es_man.mp3" },
               { text: "la mujer", correct: false, imageSrc: "/woman.svg", audioSrc: "/es_woman.mp3" },
-              { text: "el robot", correct: false, imageSrc: "/robot.svg", audioSrc: "/es_robot.mp3" },
             ]),
-            makeSelect(1002, 2, 'Which one of these is "the girl"?', [
-              { text: "el niño", correct: false, imageSrc: "/boy.svg", audioSrc: "/es_boy.mp3" },
-              { text: "la niña", correct: true, imageSrc: "/girl.svg", audioSrc: "/es_girl.mp3" },
-              { text: "la mujer", correct: false, imageSrc: "/woman.svg", audioSrc: "/es_woman.mp3" },
+            makeSelect(1002, 2, 'In Venezuela, which word means "the young woman / girl"?', [
+              { text: "el chamo", correct: false, imageSrc: "/boy.svg", audioSrc: "/es_boy.mp3" },
+              { text: "la chama", correct: true, imageSrc: "/girl.svg", audioSrc: "/es_girl.mp3" },
+              { text: "el hombre", correct: false, imageSrc: "/man.svg", audioSrc: "/es_man.mp3" },
             ]),
             makeAssist(
               1002,
               3,
-              "la mujer",
+              "el chamo",
               [
-                { text: "the woman", correct: true },
-                { text: "the boy", correct: false },
-                { text: "the robot", correct: false },
+                { text: "the guy / kid / boy", correct: true },
+                { text: "the coffee", correct: false },
+                { text: "the traffic jam", correct: false },
               ],
-              { speakText: "la mujer", speakAudioSrc: "/es_woman.mp3" }
+              { speakText: "el chamo" }
             ),
-            makeSelect(1002, 4, 'Which one of these is "the boy"?', [
-              { text: "el niño", correct: true, imageSrc: "/boy.svg", audioSrc: "/es_boy.mp3" },
+            makeSelect(1002, 4, 'Which one is "the woman"?', [
+              { text: "la mujer", correct: true, imageSrc: "/woman.svg", audioSrc: "/es_woman.mp3" },
+              { text: "el niño", correct: false, imageSrc: "/boy.svg", audioSrc: "/es_boy.mp3" },
               { text: "el zombie", correct: false, imageSrc: "/zombie.svg", audioSrc: "/es_zombie.mp3" },
-              { text: "el hombre", correct: false, imageSrc: "/man.svg", audioSrc: "/es_man.mp3" },
             ]),
             makeType(
               1002,
               5,
-              'Type "the man" in Spanish',
-              ["el hombre"],
-              "el hombre",
-              { hint: "Two words: el ..." }
+              'Type the Venezuelan word for "buddy / friend"',
+              ["pana", "el pana", "mi pana"],
+              "el pana",
+              { hint: "p-a-n-a" }
             ),
           ],
         },
         {
           id: 1003,
           unitId: 101,
-          title: "Café & Food",
-          topic: "Order coffee, bread, and water",
+          title: "Warm Politeness",
+          topic: "Use A la orden, Con permiso, and Todo chévere",
           order: 3,
           challenges: [
-            makeSelect(1003, 1, 'How do you say "the coffee"?', [
-              { text: "el café", correct: true },
-              { text: "el pan", correct: false },
-              { text: "la leche", correct: false },
-            ]),
             makeAssist(
               1003,
-              2,
-              "la manzana",
+              1,
+              "A la orden",
               [
-                { text: "the apple", correct: true },
-                { text: "the bread", correct: false },
-                { text: "the water", correct: false },
+                { text: "You're welcome / At your service", correct: true },
+                { text: "See you tomorrow", correct: false },
+                { text: "Excuse me, I'm lost", correct: false },
               ],
-              { speakText: "la manzana" }
+              { speakText: "A la orden" }
             ),
-            makeSelect(1003, 3, 'Which one means "water"?', [
-              { text: "la leche", correct: false },
-              { text: "el agua", correct: true },
-              { text: "el pan", correct: false },
+            makeSelect(1003, 2, 'How do you politely say "Excuse me" when walking past someone?', [
+              { text: "Con permiso", correct: true },
+              { text: "¡Chao!", correct: false },
+              { text: "¡Épale!", correct: false },
             ]),
             makeWordBank(
               1003,
-              4,
-              'Build: "Coffee and bread, please"',
-              ["Café", "y", "pan", "por", "favor"],
-              [{ text: "leche" }, { text: "hola" }],
+              3,
+              'Build: "Everything is great, buddy"',
+              ["Todo", "chévere", "pana"],
+              [{ text: "adiós" }, { text: "metro" }],
               undefined,
-              { speakText: "Café y pan, por favor", displayAnswer: "Café y pan, por favor" }
+              { speakText: "Todo chévere, pana", displayAnswer: "Todo chévere, pana" }
+            ),
+            makeType(
+              1003,
+              4,
+              'Type "Good morning" in Spanish',
+              ["buenos dias", "buenos días"],
+              "Buenos días",
+              { hint: "Buenos ..." }
             ),
           ],
         },
         {
           id: 1004,
           unitId: 101,
-          title: "First Sentences",
-          topic: "Put words together naturally",
+          title: "Unit 1 Conversation",
+          topic: "Greet a Venezuelan friend naturally",
           order: 4,
           challenges: [
             makeWordBank(
               1004,
               1,
-              'Translate: "I drink water"',
-              ["Yo", "bebo", "agua"],
-              [{ text: "come" }, { text: "pan" }],
+              'Translate: "Hey buddy, how\'s it going?"',
+              ["¡Épale", "pana,", "qué", "más?"],
+              [{ text: "chao" }, { text: "cola" }],
               undefined,
-              { speakText: "Yo bebo agua" }
+              { speakText: "¡Épale pana, qué más?", displayAnswer: "¡Épale pana, qué más?" }
             ),
             makeAssist(
               1004,
               2,
-              "Ella come pan",
+              "Muchas gracias — ¡A la orden!",
               [
-                { text: "She eats bread", correct: true },
-                { text: "He drinks coffee", correct: false },
-                { text: "I want milk", correct: false },
+                { text: "Thank you very much — Happy to help!", correct: true },
+                { text: "Good evening — Goodbye!", correct: false },
+                { text: "Wait a minute — Let's go!", correct: false },
               ],
-              { speakText: "Ella come pan" }
-            ),
-            makeWordBank(
-              1004,
-              3,
-              'Translate: "Thank you for the coffee"',
-              ["Gracias", "por", "el", "café"],
-              [{ text: "la" }, { text: "hola" }],
-              undefined,
-              { speakText: "Gracias por el café" }
+              { speakText: "Muchas gracias. ¡A la orden!" }
             ),
             makeType(
               1004,
-              4,
-              'Translate to English: "Yo bebo agua"',
-              ["i drink water", "i am drinking water"],
-              "I drink water",
-              { speakText: "Yo bebo agua" }
+              3,
+              'Translate to English: "Todo chévere"',
+              ["all good", "everything is great", "everything is cool", "all great", "everything good"],
+              "All good / Everything is great",
+              { speakText: "Todo chévere" }
             ),
           ],
         },
@@ -416,172 +409,714 @@ const spanishCourse: Course = {
       id: 102,
       courseId: 1,
       title: "Unit 2",
-      description: "Travel & daily life: numbers, transit, and core verbs",
+      description: "Arepas y Sabores: arepera classics, coffee, and criollo food",
       accentColor: "bg-emerald-600",
       order: 2,
       grammarTip:
-        "Spanish infinitive verbs end in -ar (hablar), -er (comer), or -ir (vivir). For 'yo' (I), swap the ending to -o: hablo, como, vivo.",
+        "Ordering coffee in Venezuela is an art! Ask for a 'guayoyo' (smooth light black coffee), a 'negrito' (strong espresso), or a 'marrón' (coffee with milk). Pair it with an 'arepa reina pepiada' or 'tequeños'!",
       vocab: [
-        { term: "uno / dos / tres", meaning: "one / two / three" },
-        { term: "hoy / mañana", meaning: "today / tomorrow" },
-        { term: "el tren", meaning: "the train" },
-        { term: "el hotel", meaning: "the hotel" },
-        { term: "el aeropuerto", meaning: "the airport" },
-        { term: "hablar", meaning: "to speak" },
-        { term: "estudiar", meaning: "to study" },
-        { term: "querer", meaning: "to want" },
+        { term: "la arepa", meaning: "grilled cornmeal pocket" },
+        { term: "la reina pepiada", meaning: "chicken & avocado arepa" },
+        { term: "los tequeños", meaning: "crispy fried cheese sticks" },
+        { term: "la cachapa", meaning: "sweet fresh-corn pancake" },
+        { term: "el guayoyo", meaning: "light black Venezuelan coffee" },
+        { term: "el papelón con limón", meaning: "sugarcane limeade" },
+        { term: "el pabellón criollo", meaning: "national dish (beef, beans, rice, plantain)" },
+        { term: "las caraotas", meaning: "black beans" },
       ],
       lessons: [
         {
           id: 1005,
           unitId: 102,
-          title: "Numbers & Days",
-          topic: "Count and talk about today & tomorrow",
+          title: "Arepera Classics",
+          topic: "Arepas, tequeños, empanadas, and cachapas",
           order: 1,
           challenges: [
-            makeSelect(1005, 1, 'Which number is "three"?', [
-              { text: "uno", correct: false },
-              { text: "tres", correct: true },
-              { text: "cinco", correct: false },
+            makeSelect(1005, 1, 'What are Venezuela\'s famous crispy fried cheese sticks called?', [
+              { text: "los tequeños", correct: true },
+              { text: "las caraotas", correct: false },
+              { text: "los corotos", correct: false },
             ]),
             makeAssist(
               1005,
               2,
-              "mañana",
+              "la reina pepiada",
               [
-                { text: "tomorrow", correct: true },
-                { text: "today", correct: false },
-                { text: "yesterday", correct: false },
+                { text: "chicken & avocado arepa", correct: true },
+                { text: "sweet corn pancake", correct: false },
+                { text: "black bean soup", correct: false },
               ],
-              { speakText: "mañana" }
+              { speakText: "la reina pepiada" }
             ),
-            makeSelect(1005, 3, 'How do you say "five"?', [
-              { text: "dos", correct: false },
-              { text: "cuatro", correct: false },
-              { text: "cinco", correct: true },
+            makeSelect(1005, 3, 'Which dish is a sweet fresh-corn pancake served with cheese?', [
+              { text: "la cachapa", correct: true },
+              { text: "el guayoyo", correct: false },
+              { text: "la hallaca", correct: false },
             ]),
-            makeType(1005, 4, 'Type "today" in Spanish', ["hoy"], "hoy", {
-              hint: "3 letters, silent 'h'",
-            }),
+            makeType(
+              1005,
+              4,
+              'Type Venezuela\'s iconic grilled cornmeal bread',
+              ["arepa", "la arepa"],
+              "la arepa",
+              { hint: "a-r-e-p-a" }
+            ),
           ],
         },
         {
           id: 1006,
           unitId: 102,
-          title: "Getting Around",
-          topic: "Trains, hotels, and airports",
+          title: "Café & Drinks",
+          topic: "Order guayoyo, marrón, chicha, and papelón",
           order: 2,
           challenges: [
-            makeSelect(1006, 1, 'Which word means "the train"?', [
-              { text: "el tren", correct: true },
-              { text: "la calle", correct: false },
-              { text: "el mapa", correct: false },
+            makeSelect(1006, 1, 'Which coffee order is a smooth, light black coffee?', [
+              { text: "el guayoyo", correct: true },
+              { text: "la chicha", correct: false },
+              { text: "las tajadas", correct: false },
             ]),
             makeAssist(
               1006,
               2,
-              "el aeropuerto",
+              "el papelón con limón",
               [
-                { text: "the airport", correct: true },
-                { text: "the hotel", correct: false },
-                { text: "the street", correct: false },
+                { text: "refreshing sugarcane limeade", correct: true },
+                { text: "espresso with milk", correct: false },
+                { text: "fried sweet plantains", correct: false },
               ],
-              { speakText: "el aeropuerto" }
+              { speakText: "el papelón con limón" }
             ),
+            makeSelect(1006, 3, 'How do you order coffee with milk in Caracas?', [
+              { text: "un marrón", correct: true },
+              { text: "una cola", correct: false },
+              { text: "un pabellón", correct: false },
+            ]),
             makeWordBank(
               1006,
-              3,
-              'Translate: "Where is the hotel?"',
-              ["¿Dónde", "está", "el", "hotel?"],
-              [{ text: "tren" }, { text: "yo" }],
-              undefined,
-              { speakText: "¿Dónde está el hotel?" }
-            ),
-            makeType(
-              1006,
               4,
-              'Translate to English: "el mapa"',
-              ["the map", "map"],
-              "the map",
-              { speakText: "el mapa" }
+              'Build: "I want a guayoyo, please"',
+              ["Quiero", "un", "guayoyo", "por", "favor"],
+              [{ text: "chao" }, { text: "metro" }],
+              undefined,
+              { speakText: "Quiero un guayoyo, por favor", displayAnswer: "Quiero un guayoyo, por favor" }
             ),
           ],
         },
         {
           id: 1007,
           unitId: 102,
-          title: "Essential Verbs",
-          topic: "Speak, study, eat, and want",
+          title: "Criollo Favorites",
+          topic: "Pabellón, caraotas, tajadas, and hallacas",
           order: 3,
           challenges: [
-            makeSelect(1007, 1, 'Which verb means "to speak"?', [
-              { text: "hablar", correct: true },
-              { text: "comer", correct: false },
-              { text: "vivir", correct: false },
+            makeSelect(1007, 1, 'In Venezuela, what are black beans called?', [
+              { text: "las caraotas", correct: true },
+              { text: "los tequeños", correct: false },
+              { text: "las chamas", correct: false },
             ]),
             makeAssist(
               1007,
               2,
-              "estudiar",
+              "las tajadas",
               [
-                { text: "to study", correct: true },
-                { text: "to live", correct: false },
-                { text: "to want", correct: false },
+                { text: "fried sweet plantain slices", correct: true },
+                { text: "salty white cheese", correct: false },
+                { text: "corn empanadas", correct: false },
               ],
-              { speakText: "estudiar" }
+              { speakText: "las tajadas" }
             ),
-            makeWordBank(
-              1007,
-              3,
-              'Translate: "I speak Spanish"',
-              ["Yo", "hablo", "español"],
-              [{ text: "como" }, { text: "tren" }],
-              undefined,
-              { speakText: "Yo hablo español" }
-            ),
+            makeSelect(1007, 3, 'What is the traditional Venezuelan Christmas corn parcel wrapped in plantain leaves?', [
+              { text: "la hallaca", correct: true },
+              { text: "la cachapa", correct: false },
+              { text: "el guayoyo", correct: false },
+            ]),
             makeType(
               1007,
               4,
-              'Type "I study today" in Spanish',
-              ["yo estudio hoy", "estudio hoy"],
-              "Yo estudio hoy",
-              { hint: "Yo estudio ..." }
+              'Type the name of Venezuela\'s national dish (beef, beans, rice & plantains)',
+              ["pabellon", "pabellón", "el pabellon", "el pabellón", "pabellon criollo", "pabellón criollo"],
+              "el pabellón criollo",
+              { hint: "Starts with P..." }
             ),
           ],
         },
         {
           id: 1008,
           unitId: 102,
-          title: "Unit 2 Checkpoint",
-          topic: "Review everything from Unit 2",
+          title: "At the Arepera",
+          topic: "Order a full Venezuelan meal",
           order: 4,
           challenges: [
             makeWordBank(
               1008,
               1,
-              'Translate: "I want to study tomorrow"',
-              ["Quiero", "estudiar", "mañana"],
-              [{ text: "hoy" }, { text: "agua" }],
+              'Order: "One reina pepiada arepa, please"',
+              ["Una", "arepa", "reina", "pepiada", "por", "favor"],
+              [{ text: "carro" }, { text: "pana" }],
               undefined,
-              { speakText: "Quiero estudiar mañana" }
+              {
+                speakText: "Una arepa reina pepiada, por favor",
+                displayAnswer: "Una arepa reina pepiada, por favor",
+              }
             ),
             makeAssist(
               1008,
               2,
-              "¿Dónde está el tren?",
+              "Los tequeños están buenísimos",
               [
-                { text: "Where is the train?", correct: true },
-                { text: "Where is the street?", correct: false },
-                { text: "I live near the train.", correct: false },
+                { text: "The cheese sticks are delicious", correct: true },
+                { text: "The coffee is too cold", correct: false },
+                { text: "We need two more chairs", correct: false },
               ],
-              { speakText: "¿Dónde está el tren?" }
+              { speakText: "Los tequeños están buenísimos" }
             ),
             makeType(
               1008,
               3,
-              'Translate to Spanish: "I speak Spanish"',
-              ["yo hablo espanol", "hablo espanol", "yo hablo español", "hablo español"],
-              "Yo hablo español"
+              'Translate to English: "Quiero un guayoyo"',
+              ["i want a guayoyo", "i want a black coffee", "i want coffee", "i want a light black coffee"],
+              "I want a guayoyo (light black coffee)",
+              { speakText: "Quiero un guayoyo" }
+            ),
+          ],
+        },
+      ],
+    },
+    {
+      id: 103,
+      courseId: 1,
+      title: "Unit 3",
+      description: "Vida Diaria y Callejear: transit, home life, and timing",
+      accentColor: "bg-amber-500",
+      order: 3,
+      grammarTip:
+        "Everyday nouns in Venezuela differ from Spain! You'll hear 'carro' (car), 'camionetica' (minibus), 'cola' (traffic jam or waiting line), 'nevera' (fridge), 'corotos' (stuff/things), and 'ahorita' (right now — or soon!).",
+      vocab: [
+        { term: "el carro", meaning: "the car" },
+        { term: "la camionetica", meaning: "the minibus / local bus" },
+        { term: "la cola", meaning: "traffic jam / queue" },
+        { term: "la nevera", meaning: "the refrigerator" },
+        { term: "los corotos", meaning: "stuff / belongings / things" },
+        { term: "ahorita", meaning: "right now / in a little while" },
+        { term: "la rumba", meaning: "party / night out" },
+        { term: "el metro", meaning: "the subway" },
+      ],
+      lessons: [
+        {
+          id: 1009,
+          unitId: 103,
+          title: "Getting Around Town",
+          topic: "Navigate cars, camioneticas, and la cola",
+          order: 1,
+          challenges: [
+            makeSelect(1009, 1, 'What do Venezuelans call a traffic jam or a waiting line?', [
+              { text: "la cola", correct: true },
+              { text: "la rumba", correct: false },
+              { text: "la arepa", correct: false },
+            ]),
+            makeAssist(
+              1009,
+              2,
+              "la camionetica",
+              [
+                { text: "the local minibus", correct: true },
+                { text: "the airport", correct: false },
+                { text: "the refrigerator", correct: false },
+              ],
+              { speakText: "la camionetica" }
+            ),
+            makeSelect(1009, 3, 'How do you say "the car" in Venezuelan Spanish?', [
+              { text: "el carro", correct: true },
+              { text: "el guayoyo", correct: false },
+              { text: "el coroto", correct: false },
+            ]),
+            makeWordBank(
+              1009,
+              4,
+              'Build: "There is a lot of traffic today"',
+              ["Hay", "mucha", "cola", "hoy"],
+              [{ text: "arepa" }, { text: "pana" }],
+              undefined,
+              { speakText: "Hay mucha cola hoy" }
+            ),
+          ],
+        },
+        {
+          id: 1010,
+          unitId: 103,
+          title: "Around the House",
+          topic: "Nevera, cuarto, corotos, and llave",
+          order: 2,
+          challenges: [
+            makeSelect(1010, 1, 'What is the Venezuelan word for "stuff / things / belongings"?', [
+              { text: "los corotos", correct: true },
+              { text: "las caraotas", correct: false },
+              { text: "los chamos", correct: false },
+            ]),
+            makeAssist(
+              1010,
+              2,
+              "la nevera",
+              [
+                { text: "the refrigerator", correct: true },
+                { text: "the key", correct: false },
+                { text: "the bedroom", correct: false },
+              ],
+              { speakText: "la nevera" }
+            ),
+            makeSelect(1010, 3, 'Which word means "the bedroom"?', [
+              { text: "el cuarto", correct: true },
+              { text: "la cola", correct: false },
+              { text: "el metro", correct: false },
+            ]),
+            makeType(
+              1010,
+              4,
+              'Type the Venezuelan word for "things / stuff" (plural)',
+              ["corotos", "los corotos"],
+              "los corotos",
+              { hint: "c-o-r-o-t-o-s" }
+            ),
+          ],
+        },
+        {
+          id: 1011,
+          unitId: 103,
+          title: "Numbers & Venezuelan Time",
+          topic: "Count and understand ahorita",
+          order: 3,
+          challenges: [
+            makeAssist(
+              1011,
+              1,
+              "ahorita",
+              [
+                { text: "right now / in a moment", correct: true },
+                { text: "last week", correct: false },
+                { text: "never", correct: false },
+              ],
+              { speakText: "ahorita" }
+            ),
+            makeSelect(1011, 2, 'Which number is "five"?', [
+              { text: "uno", correct: false },
+              { text: "tres", correct: false },
+              { text: "cinco", correct: true },
+            ]),
+            makeWordBank(
+              1011,
+              3,
+              'Build: "I am coming right now"',
+              ["Ya", "voy", "ahorita"],
+              [{ text: "mañana" }, { text: "nevera" }],
+              undefined,
+              { speakText: "Ya voy ahorita" }
+            ),
+            makeType(
+              1011,
+              4,
+              'Type "tomorrow" in Spanish',
+              ["manana", "mañana"],
+              "mañana",
+              { hint: "Starts with m..." }
+            ),
+          ],
+        },
+        {
+          id: 1012,
+          unitId: 103,
+          title: "Daily Situations",
+          topic: "Chat about traffic, transit, and plans",
+          order: 4,
+          challenges: [
+            makeWordBank(
+              1012,
+              1,
+              'Build: "Let\'s go to the party tomorrow"',
+              ["Vamos", "para", "la", "rumba", "mañana"],
+              [{ text: "cola" }, { text: "nevera" }],
+              undefined,
+              { speakText: "Vamos para la rumba mañana" }
+            ),
+            makeAssist(
+              1012,
+              2,
+              "Voy en el metro ahorita",
+              [
+                { text: "I'm on the subway right now", correct: true },
+                { text: "I left my keys at home", correct: false },
+                { text: "Let's eat arepas later", correct: false },
+              ],
+              { speakText: "Voy en el metro ahorita" }
+            ),
+            makeType(
+              1012,
+              3,
+              'Translate to English: "Hay mucha cola hoy"',
+              ["there is a lot of traffic today", "there is lots of traffic today", "there is heavy traffic today", "there is a long line today"],
+              "There is a lot of traffic today",
+              { speakText: "Hay mucha cola hoy" }
+            ),
+          ],
+        },
+      ],
+    },
+    {
+      id: 104,
+      courseId: 1,
+      title: "Unit 4",
+      description: "Expresiones Criollas: authentic Venezuelan idioms and vibes",
+      accentColor: "bg-rose-500",
+      order: 4,
+      grammarTip:
+        "Venezuelan idioms bring every conversation to life: 'de pana' means 'seriously / for real', 'echarle pichón' means 'to put your heart into it / work hard', 'estar mosca' means 'stay alert!', and a torrential tropical rainstorm is 'un palo de agua'!",
+      vocab: [
+        { term: "¡Qué fino!", meaning: "How nice! / Cool!" },
+        { term: "¡Brutal!", meaning: "Awesome! / Incredible!" },
+        { term: "de pana", meaning: "seriously / for real / honestly" },
+        { term: "echarle pichón", meaning: "to work hard / go for it!" },
+        { term: "estar mosca", meaning: "to stay sharp / watch out" },
+        { term: "sin pena", meaning: "don't be shy / feel free" },
+        { term: "el palo de agua", meaning: "heavy tropical downpour" },
+        { term: "la brisa", meaning: "breeze" },
+      ],
+      lessons: [
+        {
+          id: 1013,
+          unitId: 104,
+          title: "Positive Vibes",
+          topic: "React with ¡Qué fino!, ¡Brutal!, and ¡Buenísimo!",
+          order: 1,
+          challenges: [
+            makeSelect(1013, 1, 'How do Venezuelans enthusiastically say "How nice / So cool!"?', [
+              { text: "¡Qué fino!", correct: true },
+              { text: "¡Qué cola!", correct: false },
+              { text: "Con permiso", correct: false },
+            ]),
+            makeAssist(
+              1013,
+              2,
+              "¡Brutal!",
+              [
+                { text: "Awesome! / Mind-blowing!", correct: true },
+                { text: "Too expensive", correct: false },
+                { text: "Very sleepy", correct: false },
+              ],
+              { speakText: "¡Brutal!" }
+            ),
+            makeSelect(1013, 3, 'Which phrase invites a guest with "Don\'t be shy / Make yourself at home"?', [
+              { text: "Sin pena", correct: true },
+              { text: "Estar mosca", correct: false },
+              { text: "A la cola", correct: false },
+            ]),
+            makeType(
+              1013,
+              4,
+              'Type the Venezuelan phrase for "For real / Seriously"',
+              ["de pana"],
+              "de pana",
+              { hint: "de ..." }
+            ),
+          ],
+        },
+        {
+          id: 1014,
+          unitId: 104,
+          title: "Everyday Idioms",
+          topic: "Master echarle pichón and estar mosca",
+          order: 2,
+          challenges: [
+            makeAssist(
+              1014,
+              1,
+              "echarle pichón",
+              [
+                { text: "to put in full effort / go for it", correct: true },
+                { text: "to take a nap", correct: false },
+                { text: "to buy groceries", correct: false },
+              ],
+              { speakText: "echarle pichón" }
+            ),
+            makeSelect(1014, 2, 'Which expression means "Stay alert / Keep your eyes peeled"?', [
+              { text: "estar mosca", correct: true },
+              { text: "hablar bajito", correct: false },
+              { text: "tomar guayoyo", correct: false },
+            ]),
+            makeWordBank(
+              1014,
+              3,
+              'Build: "We have to go for it!"',
+              ["Hay", "que", "echarle", "pichón"],
+              [{ text: "mosca" }, { text: "nevera" }],
+              undefined,
+              { speakText: "Hay que echarle pichón" }
+            ),
+            makeType(
+              1014,
+              4,
+              'Translate to English: "sin pena"',
+              ["dont be shy", "don't be shy", "no shame", "feel free", "without shyness"],
+              "Don't be shy",
+              { speakText: "sin pena" }
+            ),
+          ],
+        },
+        {
+          id: 1015,
+          unitId: 104,
+          title: "Weather & Feelings",
+          topic: "Tropical rainstorms, heat, and good moods",
+          order: 3,
+          challenges: [
+            makeSelect(1015, 1, 'What do Venezuelans call a sudden, heavy tropical downpour?', [
+              { text: "un palo de agua", correct: true },
+              { text: "un papelón", correct: false },
+              { text: "una cachapa", correct: false },
+            ]),
+            makeAssist(
+              1015,
+              2,
+              "¡Qué calor hace hoy!",
+              [
+                { text: "It's so hot today!", correct: true },
+                { text: "It's snowing today!", correct: false },
+                { text: "I'm very hungry!", correct: false },
+              ],
+              { speakText: "¡Qué calor hace hoy!" }
+            ),
+            makeSelect(1015, 3, 'Which phrase means "I am happy"?', [
+              { text: "Estoy contento", correct: true },
+              { text: "Estoy cansado", correct: false },
+              { text: "Tengo sueño", correct: false },
+            ]),
+            makeWordBank(
+              1015,
+              4,
+              'Build: "A huge downpour fell!"',
+              ["Cayó", "un", "palo", "de", "agua"],
+              [{ text: "café" }, { text: "rumba" }],
+              undefined,
+              { speakText: "Cayó un palo de agua" }
+            ),
+          ],
+        },
+        {
+          id: 1016,
+          unitId: 104,
+          title: "Talk Like a Pana",
+          topic: "Combine Venezuelan idioms smoothly",
+          order: 4,
+          challenges: [
+            makeWordBank(
+              1016,
+              1,
+              'Build: "For real, it is delicious!"',
+              ["De", "pana", "está", "buenísimo"],
+              [{ text: "cola" }, { text: "carro" }],
+              undefined,
+              { speakText: "De pana está buenísimo" }
+            ),
+            makeAssist(
+              1016,
+              2,
+              "Estate mosca con la lluvia",
+              [
+                { text: "Watch out for the rain", correct: true },
+                { text: "Enjoy the sunny beach", correct: false },
+                { text: "Order two more arepas", correct: false },
+              ],
+              { speakText: "Estate mosca con la lluvia" }
+            ),
+            makeType(
+              1016,
+              3,
+              'Translate to English: "¡Qué fino!"',
+              ["how nice", "so cool", "cool", "nice", "how cool"],
+              "How nice! / So cool!",
+              { speakText: "¡Qué fino!" }
+            ),
+          ],
+        },
+      ],
+    },
+    {
+      id: 105,
+      courseId: 1,
+      title: "Unit 5",
+      description: "Regiones y Verbos: beaches, Andes, Zulia voseo, and verbs",
+      accentColor: "bg-blue-600",
+      order: 5,
+      grammarTip:
+        "Venezuela is rich in regional dialects! In Zulia (Maracaibo), speakers use 'voseo' — e.g. '¿Cómo estáis vos?' (How are you?) and exclaim '¡Qué molleja!' (Whoa!). Across the country, core -ar/-er/-ir verbs like viajar (travel), hablar (speak), and comer (eat) unlock full conversations.",
+      vocab: [
+        { term: "la playa", meaning: "the beach (e.g. Margarita, Los Roques)" },
+        { term: "la montaña", meaning: "the mountain (e.g. Mérida, El Ávila)" },
+        { term: "el salto", meaning: "the waterfall (e.g. Salto Ángel)" },
+        { term: "viajar", meaning: "to travel" },
+        { term: "hablar", meaning: "to speak" },
+        { term: "rumbear", meaning: "to go out / party" },
+        { term: "¿Cómo estáis vos?", meaning: "How are you? (Zulia voseo)" },
+        { term: "¡Qué molleja!", meaning: "Whoa! / Unbelievable! (Maracaibo)" },
+      ],
+      lessons: [
+        {
+          id: 1017,
+          unitId: 105,
+          title: "Iconic Landscapes",
+          topic: "Playas, El Ávila, Los Llanos, and Salto Ángel",
+          order: 1,
+          challenges: [
+            makeSelect(1017, 1, 'Which word means "the beach" (like Los Roques or Margarita)?', [
+              { text: "la playa", correct: true },
+              { text: "el llano", correct: false },
+              { text: "la montaña", correct: false },
+            ]),
+            makeAssist(
+              1017,
+              2,
+              "el Salto Ángel",
+              [
+                { text: "Angel Falls (world's highest waterfall)", correct: true },
+                { text: "The Caracas subway line", correct: false },
+                { text: "A sweet corn pancake", correct: false },
+              ],
+              { speakText: "el Salto Ángel" }
+            ),
+            makeSelect(1017, 3, 'Which word means "the mountain" (like Mérida or El Ávila)?', [
+              { text: "la montaña", correct: true },
+              { text: "la isla", correct: false },
+              { text: "la brisa", correct: false },
+            ]),
+            makeType(
+              1017,
+              4,
+              'Type "the island" in Spanish',
+              ["la isla", "isla"],
+              "la isla",
+              { hint: "la i..." }
+            ),
+          ],
+        },
+        {
+          id: 1018,
+          unitId: 105,
+          title: "Core Action Verbs",
+          topic: "Hablar, viajar, comer, caminar, and rumbear",
+          order: 2,
+          challenges: [
+            makeSelect(1018, 1, 'Which verb means "to travel"?', [
+              { text: "viajar", correct: true },
+              { text: "comer", correct: false },
+              { text: "hablar", correct: false },
+            ]),
+            makeAssist(
+              1018,
+              2,
+              "rumbear",
+              [
+                { text: "to go out and party", correct: true },
+                { text: "to cook dinner", correct: false },
+                { text: "to study for a test", correct: false },
+              ],
+              { speakText: "rumbear" }
+            ),
+            makeWordBank(
+              1018,
+              3,
+              'Build: "I speak Venezuelan Spanish"',
+              ["Yo", "hablo", "español", "venezolano"],
+              [{ text: "como" }, { text: "playa" }],
+              undefined,
+              { speakText: "Yo hablo español venezolano" }
+            ),
+            makeType(
+              1018,
+              4,
+              'Type "to eat" in Spanish',
+              ["comer"],
+              "comer"
+            ),
+          ],
+        },
+        {
+          id: 1019,
+          unitId: 105,
+          title: "Regional Flavors",
+          topic: "Maracaibo voseo, Andes, and Caracas",
+          order: 3,
+          challenges: [
+            makeAssist(
+              1019,
+              1,
+              "¿Cómo estáis vos?",
+              [
+                { text: "How are you? (Zulia / Maracaibo voseo)", correct: true },
+                { text: "Where is the airport?", correct: false },
+                { text: "What time is dinner?", correct: false },
+              ],
+              { speakText: "¿Cómo estáis vos?" }
+            ),
+            makeSelect(1019, 2, 'Which famous Maracaibo exclamation means "Whoa / No way!"?', [
+              { text: "¡Qué molleja!", correct: true },
+              { text: "A la orden", correct: false },
+              { text: "Con permiso", correct: false },
+            ]),
+            makeSelect(1019, 3, 'What do Venezuelans affectionately call someone from Caracas?', [
+              { text: "caraqueño", correct: true },
+              { text: "guayoyo", correct: false },
+              { text: "tequeño", correct: false },
+            ]),
+            makeType(
+              1019,
+              4,
+              'Translate to English: "mi tierra"',
+              ["my homeland", "my land", "my country", "my home"],
+              "my homeland",
+              { speakText: "mi tierra" }
+            ),
+          ],
+        },
+        {
+          id: 1020,
+          unitId: 105,
+          title: "Venezuelan Checkpoint",
+          topic: "Master everything from Units 1–5",
+          order: 4,
+          challenges: [
+            makeWordBank(
+              1020,
+              1,
+              'Build: "I want to travel to the beach"',
+              ["Quiero", "viajar", "a", "la", "playa"],
+              [{ text: "cola" }, { text: "nevera" }],
+              undefined,
+              { speakText: "Quiero viajar a la playa" }
+            ),
+            makeAssist(
+              1020,
+              2,
+              "De pana, me encanta la arepa",
+              [
+                { text: "For real, I love arepas", correct: true },
+                { text: "Watch out for the rain", correct: false },
+                { text: "We are stuck in traffic", correct: false },
+              ],
+              { speakText: "De pana, me encanta la arepa" }
+            ),
+            makeWordBank(
+              1020,
+              3,
+              'Build: "How cool to visit Venezuela!"',
+              ["¡Qué", "fino", "conocer", "Venezuela!"],
+              [{ text: "chao" }, { text: "carro" }],
+              undefined,
+              { speakText: "¡Qué fino conocer Venezuela!" }
+            ),
+            makeType(
+              1020,
+              4,
+              'Translate to Venezuelan Spanish: "Hey buddy!"',
+              ["epale pana", "¡épale pana!", "épale pana", "epale, pana", "¡épale, pana!"],
+              "¡Épale, pana!"
             ),
           ],
         },
@@ -591,14 +1126,14 @@ const spanishCourse: Course = {
 };
 
 // ============================================================================
-// 2. JAPANESE COURSE
+// 2. JAPANESE COURSE (3 Units · 12 Lessons)
 // ============================================================================
 const japaneseCourse: Course = {
   id: 2,
   code: "jp",
   title: "Japanese",
   nativeTitle: "日本語",
-  tagline: "Hiragana basics, polite expressions, and getting around Japan.",
+  tagline: "Hiragana basics, polite expressions, Tokyo transit, and daily shopping.",
   locale: "ja-JP",
   scriptLabel: "Kana + Romaji",
   imageSrc: "/jp.svg",
@@ -956,18 +1491,166 @@ const japaneseCourse: Course = {
         },
       ],
     },
+    {
+      id: 203,
+      courseId: 2,
+      title: "Unit 3",
+      description: "Daily Life & Shopping: family, colors, and asking prices",
+      accentColor: "bg-teal-600",
+      order: 3,
+      grammarTip:
+        "Use これ (kore — this) and それ (sore — that) when shopping! Ask 'これ は いくら です か' (kore wa ikura desu ka — How much is this?) and 'これ を ください' (This one, please).",
+      vocab: [
+        { term: "かぞく", pronunciation: "kazoku", meaning: "family" },
+        { term: "おかあさん", pronunciation: "okaasan", meaning: "mother" },
+        { term: "おとうさん", pronunciation: "otousan", meaning: "father" },
+        { term: "いくら", pronunciation: "ikura", meaning: "how much" },
+        { term: "これ", pronunciation: "kore", meaning: "this one" },
+        { term: "あか / あお", pronunciation: "aka / ao", meaning: "red / blue" },
+        { term: "きょう / あした", pronunciation: "kyou / ashita", meaning: "today / tomorrow" },
+        { term: "おいしい", pronunciation: "oishii", meaning: "delicious" },
+      ],
+      lessons: [
+        {
+          id: 2009,
+          unitId: 203,
+          title: "Family",
+          topic: "Talk about mother, father, and family",
+          order: 1,
+          challenges: [
+            makeSelect(2009, 1, 'Which word means "family"?', [
+              { text: "かぞく", pronunciation: "kazoku", correct: true },
+              { text: "ともだち", pronunciation: "tomodachi", correct: false },
+              { text: "がっこう", pronunciation: "gakkou", correct: false },
+            ]),
+            makeAssist(
+              2009,
+              2,
+              "おかあさん",
+              [
+                { text: "mother", correct: true },
+                { text: "father", correct: false },
+                { text: "teacher", correct: false },
+              ],
+              { subtext: "okaasan", speakText: "おかあさん" }
+            ),
+            makeType(
+              2009,
+              3,
+              'Type "father" in Japanese (Kana or Romaji)',
+              ["おとうさん", "otousan"],
+              "おとうさん (otousan)",
+              { hint: "otousan" }
+            ),
+          ],
+        },
+        {
+          id: 2010,
+          unitId: 203,
+          title: "Colors & Days",
+          topic: "Red, blue, today, and tomorrow",
+          order: 2,
+          challenges: [
+            makeSelect(2010, 1, 'Which word means "blue"?', [
+              { text: "あお", pronunciation: "ao", correct: true },
+              { text: "あか", pronunciation: "aka", correct: false },
+              { text: "しろ", pronunciation: "shiro", correct: false },
+            ]),
+            makeAssist(
+              2010,
+              2,
+              "あした",
+              [
+                { text: "tomorrow", correct: true },
+                { text: "today", correct: false },
+                { text: "yesterday", correct: false },
+              ],
+              { subtext: "ashita", speakText: "あした" }
+            ),
+            makeType(
+              2010,
+              3,
+              'Type "today" in Japanese (Kana or Romaji)',
+              ["きょう", "kyou"],
+              "きょう (kyou)",
+              { hint: "kyou" }
+            ),
+          ],
+        },
+        {
+          id: 2011,
+          unitId: 203,
+          title: "At the Shop",
+          topic: "Ask prices and pick items politely",
+          order: 3,
+          challenges: [
+            makeSelect(2011, 1, 'Which word asks "how much?"', [
+              { text: "いくら", pronunciation: "ikura", correct: true },
+              { text: "どこ", pronunciation: "doko", correct: false },
+              { text: "これ", pronunciation: "kore", correct: false },
+            ]),
+            makeWordBank(
+              2011,
+              2,
+              'Build: "How much is this?"',
+              ["これ", "は", "いくら", "です", "か"],
+              [{ text: "みず", pronunciation: "mizu" }],
+              { これ: "kore", は: "wa", いくら: "ikura", です: "desu", か: "ka" },
+              { speakText: "これはいくらですか", displayAnswer: "これ は いくら です か" }
+            ),
+            makeAssist(
+              2011,
+              3,
+              "おいしい です",
+              [
+                { text: "It is delicious", correct: true },
+                { text: "It is far away", correct: false },
+                { text: "It is expensive", correct: false },
+              ],
+              { subtext: "oishii desu", speakText: "おいしいです" }
+            ),
+          ],
+        },
+        {
+          id: 2012,
+          unitId: 203,
+          title: "Unit 3 Checkpoint",
+          topic: "Combine family, days, and shopping phrases",
+          order: 4,
+          challenges: [
+            makeWordBank(
+              2012,
+              1,
+              'Build: "This one, please"',
+              ["これ", "を", "ください"],
+              [{ text: "えき", pronunciation: "eki" }],
+              { これ: "kore", を: "wo", ください: "kudasai" },
+              { speakText: "これをください", displayAnswer: "これ を ください" }
+            ),
+            makeType(
+              2012,
+              2,
+              'Type "delicious" in Japanese (Kana or Romaji)',
+              ["おいしい", "oishii"],
+              "おいしい (oishii)",
+              { hint: "oishii" }
+            ),
+          ],
+        },
+      ],
+    },
   ],
 };
 
 // ============================================================================
-// 3. CHINESE (MANDARIN) COURSE
+// 3. CHINESE (MANDARIN) COURSE (3 Units · 12 Lessons)
 // ============================================================================
 const chineseCourse: Course = {
   id: 3,
   code: "cn",
   title: "Chinese",
   nativeTitle: "中文",
-  tagline: "Mandarin characters, Pinyin tones, and practical daily conversation.",
+  tagline: "Mandarin characters, Pinyin tones, travel, and family & shopping.",
   locale: "zh-CN",
   scriptLabel: "汉字 + Pinyin",
   imageSrc: "/cn.svg",
@@ -1328,18 +2011,167 @@ const chineseCourse: Course = {
         },
       ],
     },
+    {
+      id: 303,
+      courseId: 3,
+      title: "Unit 3",
+      description: "Family & Shopping: family words, days, and asking prices",
+      accentColor: "bg-emerald-600",
+      order: 3,
+      grammarTip:
+        "Use '多少钱' (duōshao qián) to ask 'How much money?' and '买' (mǎi) for 'to buy'. Time words like 今天 (today) and 明天 (tomorrow) come right before the verb!",
+      vocab: [
+        { term: "妈妈", pronunciation: "māma", meaning: "mom" },
+        { term: "爸爸", pronunciation: "bàba", meaning: "dad" },
+        { term: "今天 / 明天", pronunciation: "jīntiān / míngtiān", meaning: "today / tomorrow" },
+        { term: "多少钱", pronunciation: "duōshao qián", meaning: "how much?" },
+        { term: "买", pronunciation: "mǎi", meaning: "to buy" },
+        { term: "这个", pronunciation: "zhège", meaning: "this one" },
+        { term: "很好吃", pronunciation: "hěn hǎochī", meaning: "very delicious" },
+        { term: "家", pronunciation: "jiā", meaning: "home / family" },
+      ],
+      lessons: [
+        {
+          id: 3009,
+          unitId: 303,
+          title: "Family Members",
+          topic: "Mom, dad, and home",
+          order: 1,
+          challenges: [
+            makeSelect(3009, 1, 'Which word means "mom"?', [
+              { text: "妈妈", pronunciation: "māma", correct: true },
+              { text: "爸爸", pronunciation: "bàba", correct: false },
+              { text: "朋友", pronunciation: "péngyou", correct: false },
+            ]),
+            makeAssist(
+              3009,
+              2,
+              "爸爸",
+              [
+                { text: "dad", correct: true },
+                { text: "mom", correct: false },
+                { text: "student", correct: false },
+              ],
+              { subtext: "bàba", speakText: "爸爸" }
+            ),
+            makeType(
+              3009,
+              3,
+              'Type "home / family" in Chinese (汉字 or Pinyin)',
+              ["家", "jia", "jiā"],
+              "家 (jiā)",
+              { hint: "jia" }
+            ),
+          ],
+        },
+        {
+          id: 3010,
+          unitId: 303,
+          title: "Time & Days",
+          topic: "Talk about today and tomorrow",
+          order: 2,
+          challenges: [
+            makeSelect(3010, 1, 'Which word means "today"?', [
+              { text: "今天", pronunciation: "jīntiān", correct: true },
+              { text: "明天", pronunciation: "míngtiān", correct: false },
+              { text: "机场", pronunciation: "jīchǎng", correct: false },
+            ]),
+            makeAssist(
+              3010,
+              2,
+              "明天",
+              [
+                { text: "tomorrow", correct: true },
+                { text: "today", correct: false },
+                { text: "water", correct: false },
+              ],
+              { subtext: "míngtiān", speakText: "明天" }
+            ),
+            makeWordBank(
+              3010,
+              3,
+              'Build: "I study today"',
+              ["我", "今天", "学习"],
+              [{ text: "明天", pronunciation: "míngtiān" }],
+              { 我: "wǒ", 今天: "jīntiān", 学习: "xuéxí" },
+              { speakText: "我今天学习", displayAnswer: "我 今天 学习" }
+            ),
+          ],
+        },
+        {
+          id: 3011,
+          unitId: 303,
+          title: "Shopping Basics",
+          topic: "Ask prices and buy items",
+          order: 3,
+          challenges: [
+            makeSelect(3011, 1, 'How do you ask "How much is it?"', [
+              { text: "多少钱", pronunciation: "duōshao qián", correct: true },
+              { text: "你好吗", pronunciation: "nǐ hǎo ma", correct: false },
+              { text: "对不起", pronunciation: "duìbuqǐ", correct: false },
+            ]),
+            makeWordBank(
+              3011,
+              2,
+              'Build: "How much is this?"',
+              ["这个", "多少", "钱"],
+              [{ text: "茶", pronunciation: "chá" }],
+              { 这个: "zhège", 多少: "duōshao", 钱: "qián" },
+              { speakText: "这个多少钱", displayAnswer: "这个 多少 钱" }
+            ),
+            makeAssist(
+              3011,
+              3,
+              "很 好吃",
+              [
+                { text: "very delicious", correct: true },
+                { text: "very big", correct: false },
+                { text: "too far", correct: false },
+              ],
+              { subtext: "hěn hǎochī", speakText: "很好吃" }
+            ),
+          ],
+        },
+        {
+          id: 3012,
+          unitId: 303,
+          title: "Unit 3 Checkpoint",
+          topic: "Use family, time, and shopping phrases",
+          order: 4,
+          challenges: [
+            makeWordBank(
+              3012,
+              1,
+              'Build: "I buy apples tomorrow"',
+              ["我", "明天", "买", "苹果"],
+              [{ text: "水", pronunciation: "shuǐ" }],
+              { 我: "wǒ", 明天: "míngtiān", 买: "mǎi", 苹果: "píngguǒ" },
+              { speakText: "我明天买苹果", displayAnswer: "我 明天 买 苹果" }
+            ),
+            makeType(
+              3012,
+              2,
+              'Type "to buy" in Chinese (汉字 or Pinyin)',
+              ["买", "mai", "mǎi"],
+              "买 (mǎi)",
+              { hint: "mai" }
+            ),
+          ],
+        },
+      ],
+    },
   ],
 };
 
 // ============================================================================
-// 4. RUSSIAN COURSE
+// 4. RUSSIAN COURSE (3 Units · 12 Lessons)
 // ============================================================================
 const russianCourse: Course = {
   id: 4,
   code: "ru",
   title: "Russian",
   nativeTitle: "Русский",
-  tagline: "Master Cyrillic script, friendly greetings, and real-world travel Russian.",
+  tagline: "Master Cyrillic script, friendly greetings, travel, and everyday café chat.",
   locale: "ru-RU",
   scriptLabel: "Кириллица + Latin",
   imageSrc: "/ru.svg",
@@ -1703,11 +2535,159 @@ const russianCourse: Course = {
         },
       ],
     },
+    {
+      id: 403,
+      courseId: 4,
+      title: "Unit 3",
+      description: "Family & Café Chat: family, weather, and ordering politely",
+      accentColor: "bg-indigo-500",
+      order: 3,
+      grammarTip:
+        "To ask 'How much does this cost?' say 'Сколько это стоит?' (Skolko eto stoit?). For polite requests in cafés, 'Можно кофе, пожалуйста?' (May I have coffee, please?) works everywhere!",
+      vocab: [
+        { term: "семья", pronunciation: "semya", meaning: "family" },
+        { term: "мама / папа", pronunciation: "mama / papa", meaning: "mom / dad" },
+        { term: "сегодня / завтра", pronunciation: "segodnya / zavtra", meaning: "today / tomorrow" },
+        { term: "холодно / тепло", pronunciation: "kholodno / teplo", meaning: "cold / warm" },
+        { term: "Сколько стоит?", pronunciation: "skolko stoit?", meaning: "How much does it cost?" },
+        { term: "вкусно", pronunciation: "vkusno", meaning: "delicious" },
+        { term: "дом", pronunciation: "dom", meaning: "home / house" },
+        { term: "хорошо", pronunciation: "khorosho", meaning: "good / okay" },
+      ],
+      lessons: [
+        {
+          id: 4009,
+          unitId: 403,
+          title: "Family & Home",
+          topic: "Mom, dad, family, and house",
+          order: 1,
+          challenges: [
+            makeSelect(4009, 1, 'Which word means "family"?', [
+              { text: "семья", pronunciation: "semya", correct: true },
+              { text: "город", pronunciation: "gorod", correct: false },
+              { text: "вокзал", pronunciation: "vokzal", correct: false },
+            ]),
+            makeAssist(
+              4009,
+              2,
+              "дом",
+              [
+                { text: "house / home", correct: true },
+                { text: "train", correct: false },
+                { text: "coffee", correct: false },
+              ],
+              { subtext: "dom", speakText: "дом" }
+            ),
+            makeType(
+              4009,
+              3,
+              'Type "house / home" in Russian (Cyrillic or Latin)',
+              ["дом", "dom"],
+              "дом (dom)",
+              { hint: "dom" }
+            ),
+          ],
+        },
+        {
+          id: 4010,
+          unitId: 403,
+          title: "Days & Weather",
+          topic: "Today, tomorrow, cold, and warm",
+          order: 2,
+          challenges: [
+            makeSelect(4010, 1, 'Which word means "cold"?', [
+              { text: "холодно", pronunciation: "kholodno", correct: true },
+              { text: "тепло", pronunciation: "teplo", correct: false },
+              { text: "вкусно", pronunciation: "vkusno", correct: false },
+            ]),
+            makeAssist(
+              4010,
+              2,
+              "Сегодня тепло",
+              [
+                { text: "Today is warm", correct: true },
+                { text: "Tomorrow is cold", correct: false },
+                { text: "It is very good", correct: false },
+              ],
+              { subtext: "segodnya teplo", speakText: "Сегодня тепло" }
+            ),
+            makeType(
+              4010,
+              3,
+              'Type "tomorrow" in Russian (Cyrillic or Latin)',
+              ["завтра", "zavtra"],
+              "завтра (zavtra)",
+              { hint: "zavtra" }
+            ),
+          ],
+        },
+        {
+          id: 4011,
+          unitId: 403,
+          title: "Ordering & Shopping",
+          topic: "Ask prices and compliment the food",
+          order: 3,
+          challenges: [
+            makeSelect(4011, 1, 'How do you say "delicious"?', [
+              { text: "вкусно", pronunciation: "vkusno", correct: true },
+              { text: "холодно", pronunciation: "kholodno", correct: false },
+              { text: "пока", pronunciation: "poka", correct: false },
+            ]),
+            makeWordBank(
+              4011,
+              2,
+              'Build: "How much does this cost?"',
+              ["Сколько", "это", "стоит?"],
+              [{ text: "чай", pronunciation: "chay" }],
+              { Сколько: "skolko", это: "eto", "стоит?": "stoit?" },
+              { speakText: "Сколько это стоит?", displayAnswer: "Сколько это стоит?" }
+            ),
+            makeAssist(
+              4011,
+              3,
+              "Очень вкусно!",
+              [
+                { text: "Very delicious!", correct: true },
+                { text: "Very cold!", correct: false },
+                { text: "See you tomorrow!", correct: false },
+              ],
+              { subtext: "ochen vkusno!", speakText: "Очень вкусно!" }
+            ),
+          ],
+        },
+        {
+          id: 4012,
+          unitId: 403,
+          title: "Unit 3 Checkpoint",
+          topic: "Put your Russian café and family phrases together",
+          order: 4,
+          challenges: [
+            makeWordBank(
+              4012,
+              1,
+              'Build: "Coffee, please"',
+              ["Кофе", "пожалуйста"],
+              [{ text: "вокзал", pronunciation: "vokzal" }],
+              { Кофе: "kofe", пожалуйста: "pozhaluysta" },
+              { speakText: "Кофе, пожалуйста", displayAnswer: "Кофе, пожалуйста" }
+            ),
+            makeType(
+              4012,
+              2,
+              'Type "good / okay" in Russian (Cyrillic or Latin)',
+              ["хорошо", "khorosho", "horosho"],
+              "хорошо (khorosho)",
+              { hint: "khorosho" }
+            ),
+          ],
+        },
+      ],
+    },
   ],
 };
 
 export const CURRICULUM: Course[] = [
-  spanishCourse,
+  venezuelanSpanishCourse,
   japaneseCourse,
   chineseCourse,
   russianCourse,

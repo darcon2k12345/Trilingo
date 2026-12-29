@@ -10,7 +10,7 @@ import { useAuthModal } from "@/store/use-auth-modal";
 import { quickStartCourse } from "@/actions/auth";
 
 const HERO_LANGUAGES = [
-  { id: 1, title: "Spanish", native: "Español", flag: "/es.svg" },
+  { id: 1, title: "Venezuelan", native: "Español (VE)", flag: "/ve.svg" },
   { id: 2, title: "Japanese", native: "日本語", flag: "/jp.svg" },
   { id: 3, title: "Chinese", native: "中文", flag: "/cn.svg" },
   { id: 4, title: "Russian", native: "Русский", flag: "/ru.svg" },
@@ -34,7 +34,7 @@ export default function Home() {
 
       <div className="flex flex-col items-center lg:items-start gap-y-6 max-w-[500px]">
         <h1 className="text-2xl lg:text-4xl font-extrabold text-neutral-800 text-center lg:text-left leading-tight">
-          Learn Spanish, Japanese, Chinese &amp; Russian — the fun way.
+          Learn Venezuelan Spanish, Japanese, Chinese &amp; Russian — the fun way.
         </h1>
 
         <p className="text-slate-600 text-base lg:text-lg text-center lg:text-left">

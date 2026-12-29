@@ -142,7 +142,7 @@ export function App() {
             className="h-44 w-44 object-contain"
           />
           <h1 className="text-2xl font-extrabold text-neutral-800 leading-tight max-w-xs">
-            Learn Spanish, Japanese, Chinese &amp; Russian
+            Learn Venezuelan Spanish, Japanese, Chinese &amp; Russian
           </h1>
           <p className="text-sm text-slate-500 max-w-xs">
             Bite-sized offline lessons with native audio, reading aids, sentence building, and daily streaks.

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { quickStartCourse } from "@/actions/auth";
 
 const FOOTER_LANGUAGES = [
-  { id: 1, title: "Spanish", flag: "/es.svg" },
+  { id: 1, title: "Venezuelan Spanish", flag: "/ve.svg" },
   { id: 2, title: "Japanese", flag: "/jp.svg" },
   { id: 3, title: "Chinese", flag: "/cn.svg" },
   { id: 4, title: "Russian", flag: "/ru.svg" },

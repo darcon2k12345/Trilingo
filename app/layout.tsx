@@ -11,9 +11,9 @@ import "./globals.css";
 const font = Nunito({ subsets: ["latin", "cyrillic"] });
 
 export const metadata: Metadata = {
-  title: "Trilingo — Learn Spanish, Japanese, Chinese & Russian",
+  title: "Trilingo — Learn Venezuelan Spanish, Japanese, Chinese & Russian",
   description:
-    "Interactive bite-sized lessons with pronunciation, sentence building, streaks, and quests for Spanish, Japanese, Chinese, and Russian.",
+    "Interactive bite-sized lessons with pronunciation, sentence building, streaks, and quests for Venezuelan Spanish, Japanese, Chinese, and Russian.",
 };
 
 export default function RootLayout({

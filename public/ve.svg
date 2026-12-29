@@ -1,0 +1,21 @@
+<svg width="32" height="24" viewBox="0 0 32 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g clip-path="url(#clip_ve)">
+    <rect width="32" height="8" fill="#FFCC00"/>
+    <rect y="8" width="32" height="8" fill="#003893"/>
+    <rect y="16" width="32" height="8" fill="#CF142B"/>
+    <!-- 8 white stars in an arc across the blue band -->
+    <circle cx="9.2" cy="13.8" r="0.85" fill="#FFFFFF"/>
+    <circle cx="10.8" cy="12.1" r="0.85" fill="#FFFFFF"/>
+    <circle cx="12.7" cy="10.9" r="0.85" fill="#FFFFFF"/>
+    <circle cx="14.9" cy="10.2" r="0.85" fill="#FFFFFF"/>
+    <circle cx="17.1" cy="10.2" r="0.85" fill="#FFFFFF"/>
+    <circle cx="19.3" cy="10.9" r="0.85" fill="#FFFFFF"/>
+    <circle cx="21.2" cy="12.1" r="0.85" fill="#FFFFFF"/>
+    <circle cx="22.8" cy="13.8" r="0.85" fill="#FFFFFF"/>
+  </g>
+  <defs>
+    <clipPath id="clip_ve">
+      <rect width="32" height="24" fill="white"/>
+    </clipPath>
+  </defs>
+</svg>

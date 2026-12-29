@@ -31,7 +31,7 @@ export const Sidebar = async ({ className }: Props) => {
       </Link>
       <div className="flex flex-col gap-y-2 flex-1">
         <SidebarItem label="Learn" href="/learn" iconSrc="/learn.svg" />
-        <SidebarItem label="Courses" href="/courses" iconSrc={userProgress.activeCourse?.imageSrc || "/es.svg"} />
+        <SidebarItem label="Courses" href="/courses" iconSrc={userProgress.activeCourse?.imageSrc || "/ve.svg"} />
         <SidebarItem
           label="Leaderboard"
           href="/leaderboard"

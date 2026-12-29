@@ -1,14 +1,14 @@
 # Trilingo
 
-An interactive Duolingo-inspired language learning web app built with Next.js 14, React, and Tailwind CSS — supporting **Spanish**, **Japanese**, **Chinese (Mandarin)**, and **Russian** out of the box with zero external API keys required.
+An interactive Duolingo-inspired language learning web app built with Next.js 14, React, and Tailwind CSS — supporting **Venezuelan Spanish**, **Japanese**, **Chinese (Mandarin)**, and **Russian** out of the box with zero external API keys required.
 
 ## Features
 
-- **4 Complete Language Courses**:
-  - **Spanish** (*Español*) — greetings, people, café basics, travel, and verbs
-  - **Japanese** (*日本語*) — Hiragana/Katakana with toggleable Romaji reading aids
-  - **Chinese** (*中文*) — Simplified Mandarin characters with tone-marked Pinyin aids
-  - **Russian** (*Русский*) — Cyrillic script with Latin transliteration aids
+- **4 Complete Language Courses (14 units · 56 lessons)**:
+  - **Venezuelan Spanish** (*Español venezolano*, `es-VE`) — 5 units / 20 lessons: greetings & *panas*, arepas & café culture, daily life & transit, criollo *modismos* & idioms, and regions & Zulia *voseo*
+  - **Japanese** (*日本語*) — 3 units / 12 lessons: Hiragana/Katakana with toggleable Romaji, Tokyo transit, and family & shopping
+  - **Chinese** (*中文*) — 3 units / 12 lessons: Simplified Mandarin characters with tone-marked Pinyin, travel, and family & shopping
+  - **Russian** (*Русский*) — 3 units / 12 lessons: Cyrillic script with Latin transliteration, travel, and family & café chat
 - **4 Interactive Challenge Types**:
   - Visual & multiple-choice matching (`SELECT`)
   - Listen & match (`ASSIST`)

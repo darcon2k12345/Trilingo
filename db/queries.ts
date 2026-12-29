@@ -197,8 +197,8 @@ export const getTopTenUsers = cache(async () => {
       userImageSrc: u.userImageSrc,
       points: u.points,
       streak: u.streak,
-      courseTitle: course?.title ?? "Spanish",
-      courseFlag: course?.imageSrc ?? "/es.svg",
+      courseTitle: course?.title ?? "Venezuelan Spanish",
+      courseFlag: course?.imageSrc ?? "/ve.svg",
       isCurrentUser: u.userId === userId,
     };
   });
