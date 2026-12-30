@@ -14,6 +14,7 @@ type Props = {
   grammarTip: string;
   vocab: VocabEntry[];
   courseTitle: string;
+  courseCode: "es" | "jp" | "cn" | "ru";
   courseLocale: string;
   lessons: (Lesson & {
     completed: boolean;
@@ -36,6 +37,7 @@ export const Unit = ({
   grammarTip,
   vocab,
   courseTitle,
+  courseCode,
   courseLocale,
   lessons,
   activeLesson,
@@ -56,6 +58,7 @@ export const Unit = ({
         grammarTip={grammarTip}
         vocab={vocab}
         courseTitle={courseTitle}
+        courseCode={courseCode}
         courseLocale={courseLocale}
         unitCompleted={unitCompleted}
       />

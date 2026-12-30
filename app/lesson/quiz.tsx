@@ -106,6 +106,7 @@ export const Quiz = ({
   const [selectedOption, setSelectedOption] = useState<number>();
   const [selectedTokens, setSelectedTokens] = useState<number[]>([]);
   const [typedValue, setTypedValue] = useState("");
+  const [matchCompleted, setMatchCompleted] = useState(false);
   const [status, setStatus] = useState<"correct" | "wrong" | "none">("none");
 
   const challenge = queue[activeIndex];
@@ -125,6 +126,14 @@ export const Quiz = ({
     if (challenge.type === "WORD_BANK") {
       return challenge.displayAnswer || challenge.correctTokens?.join(" ") || null;
     }
+    if (challenge.type === "VOICE_REPLY") {
+      return (
+        challenge.sampleReply ||
+        challenge.displayAnswer ||
+        challenge.acceptedAnswers?.[0] ||
+        null
+      );
+    }
     if (challenge.type === "TYPE" || challenge.type === "SPEAK") {
       return challenge.displayAnswer || challenge.acceptedAnswers?.[0] || null;
     }
@@ -139,17 +148,25 @@ export const Quiz = ({
     if (challenge.type === "WORD_BANK") {
       return selectedTokens.length > 0;
     }
-    if (challenge.type === "TYPE" || challenge.type === "SPEAK") {
+    if (challenge.type === "MATCH_PAIRS") {
+      return matchCompleted;
+    }
+    if (
+      challenge.type === "TYPE" ||
+      challenge.type === "SPEAK" ||
+      challenge.type === "VOICE_REPLY"
+    ) {
       return typedValue.trim().length > 0;
     }
     return false;
-  }, [challenge, selectedOption, selectedTokens, typedValue]);
+  }, [challenge, selectedOption, selectedTokens, typedValue, matchCompleted]);
 
   const resetInputs = () => {
     setStatus("none");
     setSelectedOption(undefined);
     setSelectedTokens([]);
     setTypedValue("");
+    setMatchCompleted(false);
     setLastBonus(0);
   };
 
@@ -168,12 +185,15 @@ export const Quiz = ({
         built.every((tok, idx) => tok === expected[idx])
       );
     }
+    if (challenge.type === "MATCH_PAIRS") {
+      return matchCompleted;
+    }
     if (challenge.type === "TYPE") {
       const normalized = normalizeAnswer(typedValue);
       const accepted = challenge.acceptedAnswers ?? [];
       return accepted.some((ans) => normalizeAnswer(ans) === normalized);
     }
-    if (challenge.type === "SPEAK") {
+    if (challenge.type === "SPEAK" || challenge.type === "VOICE_REPLY") {
       const accepted = challenge.acceptedAnswers ?? [challenge.question];
       return scoreSpokenAnswer(typedValue, accepted).passed;
     }
@@ -446,18 +466,24 @@ export const Quiz = ({
       ? "Select the correct meaning"
       : challenge.type === "SPEAK"
         ? "Speak this phrase out loud"
-        : challenge.question;
+        : challenge.type === "VOICE_REPLY"
+          ? "Reply by voice or typing"
+          : challenge.question;
 
   const badgeLabel =
-    challenge.type === "SPEAK"
-      ? "Speak aloud"
-      : challenge.type === "WORD_BANK"
-        ? "Build the sentence"
-        : challenge.type === "TYPE"
-          ? "Type the translation"
-          : challenge.type === "ASSIST"
-            ? "Listen & match"
-            : "Pick the match";
+    challenge.type === "MATCH_PAIRS"
+      ? "Match sentences"
+      : challenge.type === "VOICE_REPLY"
+        ? "Voice / Type Reply"
+        : challenge.type === "SPEAK"
+          ? "Speak aloud"
+          : challenge.type === "WORD_BANK"
+            ? "Build the sentence"
+            : challenge.type === "TYPE"
+              ? "Type the translation"
+              : challenge.type === "ASSIST"
+                ? "Listen & match"
+                : "Pick the match";
 
   const onSkipSpeaking = () => {
     if (isHardTestOut || !challenge) return;
@@ -553,6 +579,10 @@ export const Quiz = ({
                 acceptedAnswers={challenge.acceptedAnswers}
                 onSkipSpeaking={onSkipSpeaking}
                 canSkipSpeaking={!isHardTestOut}
+                replyPromptEnglish={challenge.replyPromptEnglish}
+                sampleReply={challenge.sampleReply}
+                matchPairs={challenge.matchPairs}
+                onMatchComplete={setMatchCompleted}
               />
             </div>
           </div>

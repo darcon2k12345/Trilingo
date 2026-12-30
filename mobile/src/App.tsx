@@ -10,8 +10,10 @@ import {
   Globe,
   GraduationCap,
   Infinity as InfinityIcon,
+  Layers,
   Lightbulb,
   NotebookText,
+  RotateCcw,
   ShoppingBag,
   Sparkles,
   Star,
@@ -30,14 +32,17 @@ import {
   MobileUserState,
   recordChallengeMistake,
   recordChallengeSuccess,
+  recordFlashcardsXp,
   recordStoryComplete,
   recordUnitTestOutSuccess,
   refillUserHearts,
+  resetUserProgress,
   saveUserState,
 } from "./storage";
 import { speakMobile } from "./speech";
 import { LessonScreen } from "./LessonScreen";
 import { StoriesView } from "./StoriesView";
+import { FlashcardsModal } from "./FlashcardsModal";
 
 type Tab = "learn" | "stories" | "courses" | "leaderboard" | "quests" | "shop";
 
@@ -58,7 +63,9 @@ export function App() {
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [hardTestOutUnit, setHardTestOutUnit] = useState<Unit | null>(null);
   const [guidebookUnit, setGuidebookUnit] = useState<Unit | null>(null);
+  const [flashcardsUnit, setFlashcardsUnit] = useState<Unit | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [draftName, setDraftName] = useState(userState.userName);
   const [draftAvatar, setDraftAvatar] = useState(userState.userImageSrc);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -73,6 +80,11 @@ export function App() {
     window.__trilingoHandleBack = () => {
       if (profileOpen) {
         setProfileOpen(false);
+        setConfirmReset(false);
+        return true;
+      }
+      if (flashcardsUnit) {
+        setFlashcardsUnit(null);
         return true;
       }
       if (guidebookUnit) {
@@ -90,7 +102,7 @@ export function App() {
       }
       return false;
     };
-  }, [profileOpen, guidebookUnit, activeLesson, hardTestOutUnit, tab]);
+  }, [profileOpen, flashcardsUnit, guidebookUnit, activeLesson, hardTestOutUnit, tab]);
 
   const activeCourse = useMemo(
     () =>
@@ -362,7 +374,7 @@ export function App() {
                           {unit.description}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center flex-wrap gap-2">
                         {!unitCompleted && (
                           <button
                             type="button"
@@ -373,6 +385,14 @@ export function App() {
                             Skip (Hard)
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => setFlashcardsUnit(unit)}
+                          className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 border-2 border-b-4 border-white/30 active:border-b-2 text-white text-xs font-extrabold uppercase flex items-center gap-x-1.5"
+                        >
+                          <Layers className="h-4 w-4" />
+                          Cards
+                        </button>
                         <button
                           type="button"
                           onClick={() => setGuidebookUnit(unit)}
@@ -890,6 +910,19 @@ export function App() {
         </div>
       )}
 
+      {/* Flashcards Modal */}
+      {flashcardsUnit && (
+        <FlashcardsModal
+          unit={flashcardsUnit}
+          course={activeCourse}
+          onClose={() => setFlashcardsUnit(null)}
+          onCompleteDeck={(xpReward) => {
+            setUserState((prev) => recordFlashcardsXp(prev, xpReward));
+            showToast(`Flashcards mastered! +${xpReward} XP`);
+          }}
+        />
+      )}
+
       {/* Profile Modal */}
       {profileOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-5">
@@ -900,7 +933,10 @@ export function App() {
               </h2>
               <button
                 type="button"
-                onClick={() => setProfileOpen(false)}
+                onClick={() => {
+                  setProfileOpen(false);
+                  setConfirmReset(false);
+                }}
                 className="p-1 text-slate-400"
               >
                 <X className="h-5 w-5" />
@@ -955,12 +991,54 @@ export function App() {
                   userImageSrc: draftAvatar,
                 }));
                 setProfileOpen(false);
+                setConfirmReset(false);
                 showToast("Profile updated!");
               }}
               className="w-full py-3 rounded-2xl bg-green-500 border-b-4 border-green-600 text-white font-extrabold uppercase text-sm"
             >
               Save Profile
             </button>
+
+            <div className="pt-2 border-t border-slate-100">
+              {!confirmReset ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                  className="w-full py-2.5 rounded-xl text-rose-500 hover:bg-rose-50 font-extrabold text-xs uppercase flex items-center justify-center gap-x-1.5"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset All Units &amp; Progress
+                </button>
+              ) : (
+                <div className="space-y-2 rounded-2xl bg-rose-50 border border-rose-200 p-3 text-center">
+                  <p className="text-xs font-bold text-rose-700">
+                    Reset all completed units, stories, and XP to start fresh?
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReset(false)}
+                      className="flex-1 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-extrabold uppercase"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserState((prev) => resetUserProgress(prev));
+                        setConfirmReset(false);
+                        setProfileOpen(false);
+                        setTab("learn");
+                        showToast("Progress reset! Ready for a fresh start.");
+                      }}
+                      className="flex-1 py-2 rounded-xl bg-rose-500 border-b-2 border-rose-600 text-white text-xs font-extrabold uppercase"
+                    >
+                      Confirm Reset
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

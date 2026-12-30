@@ -23,8 +23,17 @@ declare global {
   }
 }
 
-let activeTtsCallbacks = new Map<string, () => void>();
+export interface BreathChunk {
+  text: string;
+  pauseAfterMs: number;
+  pitchFactor: number;
+  rateFactor: number;
+}
+
+const activeTtsCallbacks = new Map<string, () => void>();
 let utteranceCounter = 0;
+let speechSessionId = 0;
+let activeTimerIds: number[] = [];
 
 if (typeof window !== "undefined") {
   window.__trilingoTtsDone = (utteranceId: string) => {
@@ -36,11 +45,165 @@ if (typeof window !== "undefined") {
   };
 }
 
+function clearPendingTimers() {
+  if (typeof window === "undefined") return;
+  for (const id of activeTimerIds) {
+    window.clearTimeout(id);
+  }
+  activeTimerIds = [];
+}
+
 /**
- * Stops any ongoing TTS playback on Android or Web Speech API.
+ * Splits text into natural human breath-paced phrases so TTS breathes at
+ * sentence boundaries, commas, colons, dashes, and long clauses instead of
+ * speaking in one robotic monotonic stream.
+ */
+export function splitIntoBreathPhrases(text: string): BreathChunk[] {
+  const cleaned = text.trim();
+  if (!cleaned) return [];
+
+  // Split on sentence endings, commas, semicolons, colons, em-dashes, and CJK punctuation
+  const rawSegments = cleaned
+    .split(/(?<=[.!?。！？,;:—、，])\s+/)
+    .flatMap((seg) =>
+      // Also split CJK punctuation without trailing ASCII space
+      seg.split(/(?<=[。！？、，])/)
+    )
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  // Sub-split very long clauses on natural conjunctions for a subtle mid-sentence breath
+  const refined: string[] = [];
+  for (const seg of rawSegments) {
+    if (seg.length > 52) {
+      const parts = seg.split(/\s+(?=(?:y|pero|porque|mientras|cuando|и|но|или|потому)\s+)/i);
+      if (parts.length > 1) {
+        refined.push(...parts.map((p) => p.trim()).filter(Boolean));
+        continue;
+      }
+    }
+    refined.push(seg);
+  }
+
+  return refined.map((chunk, idx) => {
+    const isLast = idx === refined.length - 1;
+    const endsQuestion = /[?？]$/.test(chunk);
+    const endsSentence = /[.!?。！？]$/.test(chunk);
+    const endsClause = /[,;:—、，]$/.test(chunk);
+
+    const pauseAfterMs = isLast
+      ? 0
+      : endsSentence
+        ? 540 // Full natural breath between sentences
+        : endsClause
+          ? 270 // Light breath pause at comma / clause
+          : 180; // Subtle phrasing breath on conjunction split
+
+    // Subtle organic prosody variation so consecutive phrases sound conversational
+    const pitchFactor = endsQuestion ? 1.04 : idx % 2 === 0 ? 1.0 : 0.98;
+    const rateFactor = endsQuestion ? 0.97 : 0.96 + ((idx % 3) * 0.02);
+
+    return {
+      text: chunk,
+      pauseAfterMs,
+      pitchFactor,
+      rateFactor,
+    };
+  });
+}
+
+/**
+ * Ranks available browser SpeechSynthesis voices to strongly prefer authentic
+ * regional neural voices (e.g. Venezuelan/Colombian/LatAm for es-VE instead of
+ * Castilian Spain, plus Neural/Natural/Google/Enhanced voices for JA/ZH/RU).
+ */
+export function selectBestVoice(
+  voices: SpeechSynthesisVoice[],
+  locale: string
+): SpeechSynthesisVoice | undefined {
+  if (!voices.length) return undefined;
+
+  const target = locale.toLowerCase();
+  const baseLang = target.split("-")[0];
+
+  const regionalPreference: Record<string, string[]> = {
+    "es-ve": ["es-ve", "es-co", "es-419", "es-us", "es-mx", "es-ar", "es-pe", "es-cl"],
+    "ja-jp": ["ja-jp", "ja"],
+    "zh-cn": ["zh-cn", "zh-hans", "zh-sg", "zh"],
+    "ru-ru": ["ru-ru", "ru"],
+  };
+
+  const preferredRegions = regionalPreference[target] ?? [target, baseLang];
+
+  const qualityKeywords = [
+    "natural",
+    "neural",
+    "paola",
+    "sebastian",
+    "sebastián",
+    "salome",
+    "salomé",
+    "gonzalo",
+    "nanami",
+    "keita",
+    "xiaoxiao",
+    "yunxi",
+    "svetlana",
+    "dmitry",
+    "google",
+    "enhanced",
+    "premium",
+    "wavenet",
+  ];
+
+  let bestVoice: SpeechSynthesisVoice | undefined;
+  let bestScore = -1;
+
+  for (const voice of voices) {
+    const vLang = voice.lang.toLowerCase().replace("_", "-");
+    const vName = voice.name.toLowerCase();
+
+    if (!vLang.startsWith(baseLang)) continue;
+
+    let score = 10;
+
+    const regionIdx = preferredRegions.findIndex(
+      (r) => vLang === r || vLang.startsWith(r + "-")
+    );
+    if (regionIdx !== -1) {
+      score += 100 - regionIdx * 10;
+    } else if (target === "es-ve" && vLang === "es-es") {
+      // Deprioritize Castilian Spain for Venezuelan Spanish when LatAm voices exist
+      score -= 40;
+    }
+
+    for (const kw of qualityKeywords) {
+      if (vName.includes(kw)) {
+        score += 25;
+      }
+    }
+
+    // Prefer remote/cloud neural voices when available
+    if (!voice.localService) {
+      score += 12;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestVoice = voice;
+    }
+  }
+
+  return bestVoice;
+}
+
+/**
+ * Stops any ongoing TTS playback on Android or Web Speech API and cancels breath timers.
  */
 export function stopSpeaking() {
   if (typeof window === "undefined") return;
+  speechSessionId += 1;
+  clearPendingTimers();
   activeTtsCallbacks.clear();
   try {
     window.AndroidTTS?.stop?.();
@@ -57,9 +220,8 @@ export function stopSpeaking() {
 }
 
 /**
- * Pronounces target-language phrases using bundled audio (optional),
- * Android native TextToSpeech bridge, or browser Web Speech API.
- * Calls `onEnd` when speech finishes (used for synchronized parallel-text dictation).
+ * Pronounces target-language text with authentic regional accent selection and
+ * natural human breath pauses between clauses and sentences.
  */
 export function speakText(
   text: string,
@@ -68,19 +230,19 @@ export function speakText(
 ) {
   if (typeof window === "undefined") return;
 
-  const rate = options?.rate ?? 1;
+  const rate = options?.rate ?? 0.96;
   const onEnd = options?.onEnd;
 
   // Prefer bundled studio audio clips when playing at normal speed
-  if (options?.audioSrc && rate === 1) {
+  if (options?.audioSrc && rate >= 0.9) {
     try {
       const audio = new Audio(options.audioSrc);
       if (onEnd) {
         audio.onended = () => onEnd();
-        audio.onerror = () => speakWithEngine(text, locale, rate, onEnd);
+        audio.onerror = () => speakWithBreathPauses(text, locale, rate, onEnd);
       }
       audio.play().catch(() => {
-        speakWithEngine(text, locale, rate, onEnd);
+        speakWithBreathPauses(text, locale, rate, onEnd);
       });
       return;
     } catch {
@@ -88,10 +250,10 @@ export function speakText(
     }
   }
 
-  speakWithEngine(text, locale, rate, onEnd);
+  speakWithBreathPauses(text, locale, rate, onEnd);
 }
 
-function speakWithEngine(
+function speakWithBreathPauses(
   text: string,
   locale: string,
   rate: number,
@@ -99,21 +261,30 @@ function speakWithEngine(
 ) {
   if (typeof window === "undefined") return;
 
-  // 1. Native Android TextToSpeech bridge (inside Trilingo APK)
+  speechSessionId += 1;
+  const mySession = speechSessionId;
+  clearPendingTimers();
+
+  // 1. Native Android TextToSpeech bridge (Android handles breath pauses via playSilentUtterance)
   if (window.AndroidTTS && typeof window.AndroidTTS.speak === "function") {
     try {
       const uid = `utt-${++utteranceCounter}`;
       if (onEnd) {
-        activeTtsCallbacks.set(uid, onEnd);
-        // Safety fallback timeout in case device TTS engine never fires onDone
-        const estimatedMs = Math.max(2500, Math.min(12000, text.length * 140 / Math.max(rate, 0.5)));
-        window.setTimeout(() => {
+        activeTtsCallbacks.set(uid, () => {
+          if (speechSessionId === mySession) onEnd();
+        });
+        const estimatedMs = Math.max(
+          3000,
+          Math.min(18000, (text.length * 165) / Math.max(rate, 0.5))
+        );
+        const tid = window.setTimeout(() => {
           const cb = activeTtsCallbacks.get(uid);
           if (cb) {
             activeTtsCallbacks.delete(uid);
             cb();
           }
         }, estimatedMs);
+        activeTimerIds.push(tid);
       }
       window.AndroidTTS.speak(text, locale, rate, uid);
       return;
@@ -122,55 +293,87 @@ function speakWithEngine(
     }
   }
 
-  // 2. Browser Web Speech API
+  // 2. Browser Web Speech API with multi-chunk breath pauses & regional neural voice ranking
   if ("speechSynthesis" in window) {
     try {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = locale;
-      utterance.rate = rate;
+      const chunks = splitIntoBreathPhrases(text);
+      if (chunks.length === 0) {
+        onEnd?.();
+        return;
+      }
 
       const voices = window.speechSynthesis.getVoices();
-      const langPrefix = locale.split("-")[0].toLowerCase();
-      const matchingVoice =
-        voices.find((v) => v.lang.toLowerCase() === locale.toLowerCase()) ||
-        voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
+      const chosenVoice = selectBestVoice(voices, locale);
 
-      if (matchingVoice) {
-        utterance.voice = matchingVoice;
-      }
+      const speakChunkAt = (idx: number) => {
+        if (speechSessionId !== mySession) return;
+        if (idx >= chunks.length) {
+          onEnd?.();
+          return;
+        }
 
-      let finished = false;
-      const done = () => {
-        if (finished) return;
-        finished = true;
-        onEnd?.();
-      };
+        const chunk = chunks[idx];
+        const utterance = new SpeechSynthesisUtterance(chunk.text);
+        utterance.lang = chosenVoice?.lang || locale;
+        utterance.rate = Math.max(0.55, Math.min(1.25, rate * chunk.rateFactor));
+        utterance.pitch = chunk.pitchFactor;
+        if (chosenVoice) {
+          utterance.voice = chosenVoice;
+        }
 
-      utterance.onend = done;
-      utterance.onerror = done;
+        let finished = false;
+        const advance = () => {
+          if (finished || speechSessionId !== mySession) return;
+          finished = true;
+          if (idx + 1 >= chunks.length) {
+            onEnd?.();
+            return;
+          }
+          const scaledPause = Math.round(
+            chunk.pauseAfterMs / Math.max(0.75, Math.min(rate, 1.15))
+          );
+          const tid = window.setTimeout(() => {
+            speakChunkAt(idx + 1);
+          }, scaledPause);
+          activeTimerIds.push(tid);
+        };
 
-      window.speechSynthesis.speak(utterance);
+        utterance.onend = advance;
+        utterance.onerror = advance;
 
-      // Fallback timer for headless browsers where SpeechSynthesis never emits onend
-      if (onEnd) {
-        const fallbackMs = Math.max(2200, Math.min(10000, (text.length * 110) / Math.max(rate, 0.5)));
-        window.setTimeout(() => {
-          if (!finished && !window.speechSynthesis.speaking) {
-            done();
+        window.speechSynthesis.speak(utterance);
+
+        // Fallback timer for headless browsers where SpeechSynthesis never emits onend
+        const fallbackMs = Math.max(
+          1800,
+          Math.min(9000, (chunk.text.length * 115) / Math.max(rate, 0.5))
+        );
+        const fbId = window.setTimeout(() => {
+          if (!finished && speechSessionId === mySession && !window.speechSynthesis.speaking) {
+            advance();
           }
         }, fallbackMs);
-      }
+        activeTimerIds.push(fbId);
+      };
+
+      speakChunkAt(0);
       return;
     } catch {
       // Fall through
     }
   }
 
-  // 3. Timed visual dictation fallback when no TTS engine exists at all
+  // 3. Timed visual dictation fallback when no TTS engine exists
   if (onEnd) {
-    const durationMs = Math.max(2200, Math.min(7000, (text.length * 90) / Math.max(rate, 0.5)));
-    window.setTimeout(onEnd, durationMs);
+    const durationMs = Math.max(
+      2200,
+      Math.min(7500, (text.length * 95) / Math.max(rate, 0.5))
+    );
+    const tid = window.setTimeout(() => {
+      if (speechSessionId === mySession) onEnd();
+    }, durationMs);
+    activeTimerIds.push(tid);
   }
 }
 
@@ -185,10 +388,6 @@ export function normalizeAnswer(input: string): string {
     .trim();
 }
 
-/**
- * Computes normalized character/Levenshtein similarity (0..1) between spoken
- * transcript and expected target phrase so natural accents are graded fairly.
- */
 function levenshtein(a: string, b: string): number {
   const m = a.length;
   const n = b.length;
@@ -224,7 +423,6 @@ export function scoreSpokenAnswer(
     if (normHeard === normTarget || normHeard.includes(normTarget)) {
       return { passed: true, score: 100 };
     }
-    // Strip spaces for CJK/continuous comparison too
     const compactHeard = normHeard.replace(/\s+/g, "");
     const compactTarget = normTarget.replace(/\s+/g, "");
     const maxLen = Math.max(compactHeard.length, compactTarget.length);
@@ -259,7 +457,6 @@ export function startSpeechRecognition(
     return () => {};
   }
 
-  // 1. Native Android SpeechRecognizer bridge
   if (window.AndroidSTT && typeof window.AndroidSTT.startListening === "function") {
     window.__trilingoSpeechResult = (transcript: string, isFinal: boolean) => {
       callbacks.onTranscript(transcript, isFinal);
@@ -284,7 +481,6 @@ export function startSpeechRecognition(
     };
   }
 
-  // 2. Browser Web Speech Recognition API
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
     callbacks.onError(

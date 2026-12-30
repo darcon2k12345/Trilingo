@@ -73,6 +73,7 @@ const LearnPage = async () => {
               grammarTip={unit.grammarTip}
               vocab={unit.vocab}
               courseTitle={userProgress.activeCourse!.title}
+              courseCode={userProgress.activeCourse!.code}
               courseLocale={userProgress.activeCourse!.locale}
               lessons={unit.lessons}
               activeLesson={courseProgress.activeLesson}

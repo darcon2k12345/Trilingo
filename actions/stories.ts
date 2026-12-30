@@ -34,3 +34,27 @@ export const completeStory = async (storyId: string) => {
 
   return { ok: true as const, xp: story.xpReward };
 };
+
+export const completeFlashcardsDeck = async (_unitTitle: string) => {
+  const userId = getSessionUserId();
+  ensureStoredUser(userId);
+
+  const xp = 15;
+  const today = todayDateString();
+  updateStoredUser(userId, (u) => {
+    const nextStreak =
+      u.lastActiveDate === today ? Math.max(1, u.streak) : u.streak + 1;
+    return {
+      ...u,
+      points: u.points + xp,
+      streak: nextStreak,
+      lastActiveDate: today,
+    };
+  });
+
+  revalidatePath("/learn");
+  revalidatePath("/quests");
+  revalidatePath("/leaderboard");
+
+  return { ok: true as const, xp };
+};

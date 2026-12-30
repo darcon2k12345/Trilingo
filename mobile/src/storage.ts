@@ -26,7 +26,7 @@ export interface LeaderboardEntry {
   isCurrentUser: boolean;
 }
 
-const STORAGE_KEY = "trilingo_mobile_state_v1";
+const STORAGE_KEY = "trilingo_mobile_state_v2";
 
 const DEFAULT_STATE: MobileUserState = {
   userName: "Learner",
@@ -254,6 +254,40 @@ export function recordStoryComplete(
     points: state.points + xpReward,
     streak: nextStreak,
     lastActiveDate: today,
+  };
+  saveUserState(next);
+  return next;
+}
+
+export function recordFlashcardsXp(
+  state: MobileUserState,
+  xpReward = 15
+): MobileUserState {
+  const today = todayKey();
+  const nextStreak =
+    state.lastActiveDate === today
+      ? Math.max(1, state.streak)
+      : state.lastActiveDate
+        ? state.streak + 1
+        : Math.max(1, state.streak);
+
+  const next: MobileUserState = {
+    ...state,
+    points: state.points + Math.max(5, Math.min(xpReward, 30)),
+    streak: nextStreak,
+    lastActiveDate: today,
+  };
+  saveUserState(next);
+  return next;
+}
+
+export function resetUserProgress(state: MobileUserState): MobileUserState {
+  const next: MobileUserState = {
+    ...DEFAULT_STATE,
+    userName: state.userName,
+    userImageSrc: state.userImageSrc,
+    activeCourseId: state.activeCourseId,
+    onboarded: true,
   };
   saveUserState(next);
   return next;

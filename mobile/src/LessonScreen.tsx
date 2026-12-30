@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle,
+  CheckCircle2,
   FastForward,
   Flame,
   Infinity as InfinityIcon,
   Keyboard,
   Languages,
+  Link2,
+  MessageSquare,
   Mic,
   MicOff,
   RotateCcw,
@@ -127,6 +130,11 @@ export function LessonScreen({
   const [selectedOption, setSelectedOption] = useState<number | undefined>();
   const [selectedTokens, setSelectedTokens] = useState<number[]>([]);
   const [typedValue, setTypedValue] = useState("");
+  const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
+  const [selectedRight, setSelectedRight] = useState<string | null>(null);
+  const [matchedIds, setMatchedIds] = useState<string[]>([]);
+  const [wrongPair, setWrongPair] = useState<{ left: string; right: string } | null>(null);
+  const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<"none" | "correct" | "wrong">("none");
   const [listening, setListening] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
@@ -138,12 +146,55 @@ export function LessonScreen({
   const percentage = Math.min(100, Math.round((completedCount / totalChallenges) * 100));
   const hasNonLatinScript = course.code !== "es";
 
+  const matchPairs = useMemo(() => challenge?.matchPairs ?? [], [challenge]);
+  const shuffledRightPairs = useMemo(() => {
+    if (matchPairs.length <= 1) return matchPairs;
+    const scored = matchPairs.map((pair, idx) => {
+      let hash = 17 + idx * 31;
+      for (let i = 0; i < pair.id.length; i++) {
+        hash = (hash * 37 + pair.id.charCodeAt(i)) % 997;
+      }
+      return { pair, weight: hash };
+    });
+    scored.sort((a, b) => a.weight - b.weight);
+    const allSame = scored.every((s, idx) => s.pair.id === matchPairs[idx]?.id);
+    if (allSame && scored.length > 1) {
+      const first = scored.shift();
+      if (first) scored.push(first);
+    }
+    return scored.map((s) => s.pair);
+  }, [matchPairs]);
+
+  const allPairsMatched =
+    matchPairs.length > 0 && matchedIds.length >= matchPairs.length;
+
   useEffect(() => {
     return () => {
       stopSttRef.current?.();
       stopSttRef.current = null;
+      if (wrongTimerRef.current) {
+        clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = null;
+      }
     };
   }, [activeIndex]);
+
+  const attemptPairMatch = (leftId: string, rightId: string) => {
+    if (leftId === rightId) {
+      playSfx("/correct.wav");
+      setMatchedIds((prev) => (prev.includes(leftId) ? prev : [...prev, leftId]));
+      setSelectedLeft(null);
+      setSelectedRight(null);
+      setWrongPair(null);
+    } else {
+      playSfx("/incorrect.wav");
+      setWrongPair({ left: leftId, right: rightId });
+      setSelectedLeft(null);
+      setSelectedRight(null);
+      if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = setTimeout(() => setWrongPair(null), 550);
+    }
+  };
 
   const toggleMic = () => {
     if (status !== "none") return;
@@ -178,6 +229,14 @@ export function LessonScreen({
     if (challenge.type === "WORD_BANK") {
       return challenge.displayAnswer || challenge.correctTokens?.join(" ") || null;
     }
+    if (challenge.type === "VOICE_REPLY") {
+      return (
+        challenge.sampleReply ||
+        challenge.displayAnswer ||
+        challenge.acceptedAnswers?.[0] ||
+        null
+      );
+    }
     if (challenge.type === "TYPE" || challenge.type === "SPEAK") {
       return challenge.displayAnswer || challenge.acceptedAnswers?.[0] || null;
     }
@@ -190,15 +249,24 @@ export function LessonScreen({
       return selectedOption !== undefined;
     }
     if (challenge.type === "WORD_BANK") return selectedTokens.length > 0;
-    if (challenge.type === "TYPE" || challenge.type === "SPEAK") {
+    if (challenge.type === "MATCH_PAIRS") return allPairsMatched;
+    if (
+      challenge.type === "TYPE" ||
+      challenge.type === "SPEAK" ||
+      challenge.type === "VOICE_REPLY"
+    ) {
       return typedValue.trim().length > 0;
     }
     return false;
-  }, [challenge, selectedOption, selectedTokens, typedValue]);
+  }, [challenge, selectedOption, selectedTokens, typedValue, allPairsMatched]);
 
   const resetInputs = () => {
     stopSttRef.current?.();
     stopSttRef.current = null;
+    if (wrongTimerRef.current) {
+      clearTimeout(wrongTimerRef.current);
+      wrongTimerRef.current = null;
+    }
     setListening(false);
     setMicError(null);
     setShowSpeakFallback(false);
@@ -206,6 +274,10 @@ export function LessonScreen({
     setSelectedOption(undefined);
     setSelectedTokens([]);
     setTypedValue("");
+    setSelectedLeft(null);
+    setSelectedRight(null);
+    setMatchedIds([]);
+    setWrongPair(null);
     setLastBonus(0);
   };
 
@@ -236,13 +308,16 @@ export function LessonScreen({
         built.every((tok, idx) => tok === expected[idx])
       );
     }
+    if (challenge.type === "MATCH_PAIRS") {
+      return allPairsMatched;
+    }
     if (challenge.type === "TYPE") {
       const normalized = normalizeAnswer(typedValue);
       return (challenge.acceptedAnswers ?? []).some(
         (ans) => normalizeAnswer(ans) === normalized
       );
     }
-    if (challenge.type === "SPEAK") {
+    if (challenge.type === "SPEAK" || challenge.type === "VOICE_REPLY") {
       const accepted = challenge.acceptedAnswers ?? [challenge.question];
       return scoreSpokenAnswer(typedValue, accepted).passed;
     }
@@ -489,22 +564,28 @@ export function LessonScreen({
   }
 
   const badgeLabel =
-    challenge.type === "SPEAK"
-      ? "Speak aloud"
-      : challenge.type === "WORD_BANK"
-        ? "Build the sentence"
-        : challenge.type === "TYPE"
-          ? "Type the translation"
-          : challenge.type === "ASSIST"
-            ? "Listen & match"
-            : "Pick the match";
+    challenge.type === "MATCH_PAIRS"
+      ? "Match sentences"
+      : challenge.type === "VOICE_REPLY"
+        ? "Voice / Type Reply"
+        : challenge.type === "SPEAK"
+          ? "Speak aloud"
+          : challenge.type === "WORD_BANK"
+            ? "Build the sentence"
+            : challenge.type === "TYPE"
+              ? "Type the translation"
+              : challenge.type === "ASSIST"
+                ? "Listen & match"
+                : "Pick the match";
 
   const promptTitle =
     challenge.type === "ASSIST"
       ? "Select the correct meaning"
       : challenge.type === "SPEAK"
         ? "Speak this phrase out loud"
-        : challenge.question;
+        : challenge.type === "VOICE_REPLY"
+          ? "Reply by voice or typing"
+          : challenge.question;
 
   return (
     <div className="fixed inset-0 z-50 bg-white flex flex-col safe-top safe-bottom">
@@ -996,6 +1077,263 @@ export function LessonScreen({
                   }}
                   className="w-full rounded-2xl border-2 border-b-4 border-slate-200 px-4 py-3 text-sm font-bold bg-slate-50 focus:bg-white focus:outline-none focus:border-sky-400"
                 />
+              )}
+            </div>
+          )}
+
+          {/* MATCH_PAIRS */}
+          {challenge.type === "MATCH_PAIRS" && (
+            <div className="space-y-3.5">
+              <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider">
+                <span className="inline-flex items-center gap-x-1 text-slate-500">
+                  <Link2 className="h-3.5 w-3.5 text-sky-500" />
+                  Tap a pair to match
+                </span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full border ${
+                    allPairsMatched
+                      ? "bg-green-50 border-green-300 text-green-700"
+                      : "bg-slate-50 border-slate-200 text-slate-600"
+                  }`}
+                >
+                  {matchedIds.length} / {matchPairs.length}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-2">
+                  {matchPairs.map((pair) => {
+                    const isMatched = matchedIds.includes(pair.id);
+                    const isSelected = selectedLeft === pair.id;
+                    const isWrong = wrongPair?.left === pair.id;
+                    return (
+                      <button
+                        key={`m-left-${pair.id}`}
+                        type="button"
+                        disabled={status !== "none" || isMatched}
+                        onClick={() => {
+                          speakMobile(pair.target, course.locale, { rate: 1 });
+                          if (selectedRight) {
+                            attemptPairMatch(pair.id, selectedRight);
+                          } else {
+                            setSelectedLeft((cur) =>
+                              cur === pair.id ? null : pair.id
+                            );
+                          }
+                        }}
+                        className={`w-full text-left px-3 py-2.5 rounded-2xl border-2 border-b-4 transition active:border-b-2 min-h-[62px] flex flex-col justify-center ${
+                          isMatched
+                            ? "border-green-300 bg-green-50 text-green-700 opacity-75"
+                            : isWrong
+                              ? "border-rose-400 bg-rose-50 text-rose-700"
+                              : isSelected
+                                ? "border-sky-400 bg-sky-50 text-sky-800"
+                                : "border-slate-200 bg-white text-neutral-800"
+                        }`}
+                      >
+                        <span className="font-extrabold text-sm leading-snug">
+                          {pair.target}
+                        </span>
+                        {showPronunciation && pair.pronunciation && (
+                          <span className="text-[11px] font-semibold text-sky-600 mt-0.5">
+                            {pair.pronunciation}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-2">
+                  {shuffledRightPairs.map((pair) => {
+                    const isMatched = matchedIds.includes(pair.id);
+                    const isSelected = selectedRight === pair.id;
+                    const isWrong = wrongPair?.right === pair.id;
+                    return (
+                      <button
+                        key={`m-right-${pair.id}`}
+                        type="button"
+                        disabled={status !== "none" || isMatched}
+                        onClick={() => {
+                          if (selectedLeft) {
+                            attemptPairMatch(selectedLeft, pair.id);
+                          } else {
+                            setSelectedRight((cur) =>
+                              cur === pair.id ? null : pair.id
+                            );
+                          }
+                        }}
+                        className={`w-full text-left px-3 py-2.5 rounded-2xl border-2 border-b-4 transition active:border-b-2 min-h-[62px] flex items-center ${
+                          isMatched
+                            ? "border-green-300 bg-green-50 text-green-700 opacity-75"
+                            : isWrong
+                              ? "border-rose-400 bg-rose-50 text-rose-700"
+                              : isSelected
+                                ? "border-sky-400 bg-sky-50 text-sky-800"
+                                : "border-slate-200 bg-white text-neutral-700"
+                        }`}
+                      >
+                        <span className="font-bold text-sm leading-snug">
+                          {pair.english}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {allPairsMatched && (
+                <div className="rounded-xl border-2 border-green-300 bg-green-50 px-3 py-2 text-xs font-extrabold text-green-700 flex items-center justify-center gap-x-1.5">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  All matched! Tap Check to continue.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* VOICE_REPLY */}
+          {challenge.type === "VOICE_REPLY" && (
+            <div className="space-y-4">
+              <div className="rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm space-y-3">
+                <div className="flex items-start gap-x-3">
+                  <div className="flex items-center gap-x-1.5 shrink-0 pt-0.5">
+                    <button
+                      type="button"
+                      aria-label="Listen"
+                      onClick={() =>
+                        speakMobile(
+                          challenge.speakText || challenge.question,
+                          course.locale,
+                          { audioSrc: challenge.speakAudioSrc, rate: 1 }
+                        )
+                      }
+                      className="h-10 w-10 rounded-xl bg-sky-500 text-white flex items-center justify-center active:scale-95"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Listen slowly"
+                      onClick={() =>
+                        speakMobile(
+                          challenge.speakText || challenge.question,
+                          course.locale,
+                          { rate: 0.65 }
+                        )
+                      }
+                      className="h-10 w-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center active:scale-95"
+                    >
+                      <Turtle className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600 flex items-center gap-x-1">
+                      <MessageSquare className="h-3 w-3" />
+                      Native Speaker Says
+                    </p>
+                    <p className="font-extrabold text-neutral-800 text-lg leading-snug mt-0.5">
+                      {challenge.speakText || challenge.question}
+                    </p>
+                    {showPronunciation && challenge.questionSubtext && (
+                      <p className="text-xs font-semibold text-sky-600 mt-0.5">
+                        {challenge.questionSubtext}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {challenge.replyPromptEnglish && (
+                  <div className="rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-900">
+                    <span className="text-[10px] font-extrabold uppercase text-indigo-500 block mb-0.5">
+                      Your Reply Goal
+                    </span>
+                    {challenge.replyPromptEnglish}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={status !== "none"}
+                onClick={toggleMic}
+                className={`w-full py-3.5 px-5 rounded-2xl border-2 border-b-4 font-extrabold text-sm flex items-center justify-center gap-x-2.5 active:border-b-2 transition ${
+                  listening
+                    ? "bg-rose-500 border-rose-600 text-white animate-pulse"
+                    : "bg-indigo-500 border-indigo-600 text-white"
+                }`}
+              >
+                {listening ? (
+                  <>
+                    <MicOff className="h-5 w-5" />
+                    Listening... Tap to stop
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-5 w-5" />
+                    Reply by Voice ({course.locale})
+                  </>
+                )}
+              </button>
+
+              {micError && (
+                <p className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-center">
+                  {micError}
+                </p>
+              )}
+
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-extrabold uppercase text-slate-500 flex items-center gap-x-1 px-1">
+                  <Keyboard className="h-3.5 w-3.5" />
+                  Or type your reply directly
+                </p>
+                <input
+                  type="text"
+                  value={typedValue}
+                  disabled={status !== "none"}
+                  autoComplete="off"
+                  placeholder="Speak above or type your reply..."
+                  onChange={(e) => setTypedValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleCheck();
+                    }
+                  }}
+                  className={`w-full rounded-2xl border-2 border-b-4 px-4 py-3 text-sm font-bold focus:outline-none ${
+                    status === "correct"
+                      ? "border-green-400 bg-green-50 text-green-700"
+                      : status === "wrong"
+                        ? "border-rose-400 bg-rose-50 text-rose-700"
+                        : "border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400"
+                  }`}
+                />
+                {!isHardTestOut && challenge.hint && showPronunciation && (
+                  <p className="text-xs font-semibold text-indigo-600 px-1">
+                    Hint: {challenge.hint}
+                  </p>
+                )}
+              </div>
+
+              {status !== "none" && challenge.sampleReply && (
+                <div
+                  className={`rounded-xl border-2 px-3.5 py-2 text-xs font-bold flex items-center justify-between ${
+                    status === "correct"
+                      ? "border-green-300 bg-green-50 text-green-700"
+                      : "border-rose-300 bg-rose-50 text-rose-700"
+                  }`}
+                >
+                  <span>
+                    Match:{" "}
+                    {
+                      scoreSpokenAnswer(
+                        typedValue,
+                        challenge.acceptedAnswers ?? [challenge.question]
+                      ).score
+                    }
+                    %
+                  </span>
+                  <span>Sample: &ldquo;{challenge.sampleReply}&rdquo;</span>
+                </div>
               )}
             </div>
           )}

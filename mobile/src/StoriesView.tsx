@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   GraduationCap,
+  HelpCircle,
   Languages,
   Music,
   Newspaper,
@@ -13,6 +14,7 @@ import {
   Play,
   Square,
   Volume2,
+  XCircle,
 } from "lucide-react";
 
 import { CURRICULUM } from "../../lib/curriculum";
@@ -46,9 +48,10 @@ export function StoriesView({
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeLineIdx, setActiveLineIdx] = useState(-1);
-  const [rate, setRate] = useState(1);
+  const [rate, setRate] = useState(0.96);
   const [showPronunciation, setShowPronunciation] = useState(true);
   const [showEnglish, setShowEnglish] = useState(true);
+  const [answers, setAnswers] = useState<Record<string, number>>({});
 
   const playingRef = useRef(false);
   const rateRef = useRef(rate);
@@ -95,7 +98,7 @@ export function StoriesView({
             if (playingRef.current) {
               speakLine(story, idx + 1, true);
             }
-          }, 350);
+          }, 620);
         } else if (!continuous) {
           setIsPlaying(false);
         }
@@ -133,6 +136,11 @@ export function StoriesView({
     const MetaIcon = meta.Icon;
     const isDone = completedStoryIds.includes(activeStory.id);
     const hasNonLatin = activeStory.courseCode !== "es";
+    const questions = activeStory.comprehensionQuestions;
+    const answeredCount = questions.filter((q) => answers[q.id] !== undefined).length;
+    const correctCount = questions.filter(
+      (q) => answers[q.id] === q.correctIndex
+    ).length;
 
     return (
       <div className="space-y-4">
@@ -141,6 +149,7 @@ export function StoriesView({
             type="button"
             onClick={() => {
               stopDictation();
+              setAnswers({});
               setActiveStory(null);
             }}
             className="inline-flex items-center gap-x-1 text-xs font-extrabold text-slate-600 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200"
@@ -191,10 +200,10 @@ export function StoriesView({
           <div className="flex items-center gap-x-1.5">
             <button
               type="button"
-              onClick={() => setRate((r) => (r === 1 ? 0.7 : 1))}
+              onClick={() => setRate((r) => (r >= 0.9 ? 0.7 : 0.96))}
               className="px-2.5 py-1.5 rounded-xl border-2 border-slate-200 text-[11px] font-extrabold text-slate-600"
             >
-              {rate === 1 ? "1.0x" : "0.7x"}
+              {rate >= 0.9 ? "Natural" : "0.7x"}
             </button>
             {hasNonLatin && (
               <button
@@ -278,6 +287,83 @@ export function StoriesView({
           })}
         </div>
 
+        {/* Comprehension Quiz */}
+        <section className="rounded-2xl border-2 border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-x-1.5">
+              <HelpCircle className="h-4 w-4 text-indigo-600" />
+              <h2 className="text-sm font-extrabold text-neutral-800">
+                Comprehension Check ({answeredCount}/{questions.length})
+              </h2>
+            </div>
+            {answeredCount === questions.length && (
+              <span className="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold">
+                {correctCount}/{questions.length}
+              </span>
+            )}
+          </div>
+          <div className="space-y-3">
+            {questions.map((q, qIdx) => {
+              const chosen = answers[q.id];
+              const isAnswered = chosen !== undefined;
+              const isRight = chosen === q.correctIndex;
+              return (
+                <div
+                  key={q.id}
+                  className="rounded-xl border-2 border-slate-200 bg-white p-3 space-y-2"
+                >
+                  <p className="font-extrabold text-xs text-neutral-800">
+                    {qIdx + 1}. {q.question}
+                  </p>
+                  <div className="space-y-1.5">
+                    {q.options.map((opt, optIdx) => {
+                      const picked = chosen === optIdx;
+                      const correctOpt = optIdx === q.correctIndex;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() =>
+                            setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
+                          }
+                          className={`w-full text-left px-3 py-2 rounded-xl border-2 text-xs font-bold flex items-center justify-between gap-x-2 ${
+                            !isAnswered
+                              ? "border-slate-200 text-neutral-700"
+                              : correctOpt
+                                ? "border-green-400 bg-green-50 text-green-800"
+                                : picked
+                                  ? "border-rose-400 bg-rose-50 text-rose-800"
+                                  : "border-slate-100 text-slate-400"
+                          }`}
+                        >
+                          <span>{opt}</span>
+                          {isAnswered && correctOpt && (
+                            <CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0" />
+                          )}
+                          {isAnswered && picked && !correctOpt && (
+                            <XCircle className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {isAnswered && (
+                    <p
+                      className={`text-[11px] font-semibold rounded-lg px-2.5 py-1.5 ${
+                        isRight
+                          ? "bg-green-50 text-green-800"
+                          : "bg-amber-50 text-amber-900"
+                      }`}
+                    >
+                      {q.explanation}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         <button
           type="button"
           disabled={isDone}
@@ -311,7 +397,7 @@ export function StoriesView({
           Stories, News &amp; Songs
         </h1>
         <p className="text-xs text-slate-500">
-          Parallel-text reading that speaks in your target language alongside English.
+          Breath-paced parallel-text reading with comprehension questions.
         </p>
       </div>
 
@@ -374,7 +460,10 @@ export function StoriesView({
             <button
               key={story.id}
               type="button"
-              onClick={() => setActiveStory(story)}
+              onClick={() => {
+                setAnswers({});
+                setActiveStory(story);
+              }}
               className="w-full text-left rounded-2xl border-2 border-b-4 border-slate-200 bg-white p-4 active:border-b-2 space-y-2"
             >
               <div className="flex items-center justify-between gap-x-2">
@@ -388,7 +477,7 @@ export function StoriesView({
                   </span>
                 </div>
                 <span className="text-[11px] font-bold text-slate-400">
-                  +{story.xpReward} XP
+                  {story.comprehensionQuestions.length} Qs · +{story.xpReward} XP
                 </span>
               </div>
               <div>

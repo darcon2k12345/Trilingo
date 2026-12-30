@@ -6,6 +6,7 @@ import { HeartsModal } from "@/components/modals/hearts-modal";
 import { PracticeModal } from "@/components/modals/practice-modal";
 import { GuidebookModal } from "@/components/modals/guidebook-modal";
 import { AuthModal } from "@/components/modals/auth-modal";
+import { FlashcardsModal } from "@/components/modals/flashcards-modal";
 import "./globals.css";
 
 const font = Nunito({ subsets: ["latin", "cyrillic"] });
@@ -13,7 +14,7 @@ const font = Nunito({ subsets: ["latin", "cyrillic"] });
 export const metadata: Metadata = {
   title: "Trilingo — Learn Venezuelan Spanish, Japanese, Chinese & Russian",
   description:
-    "Interactive bite-sized lessons with pronunciation, sentence building, streaks, and quests for Venezuelan Spanish, Japanese, Chinese, and Russian.",
+    "Interactive bite-sized lessons with breath-paced native voices, flashcards, sentence matching, speaking & voice replies, CEFR levels, and parallel-text stories.",
 };
 
 export default function RootLayout({
@@ -29,6 +30,7 @@ export default function RootLayout({
         <HeartsModal />
         <PracticeModal />
         <GuidebookModal />
+        <FlashcardsModal />
         <AuthModal />
         {children}
       </body>

@@ -8,6 +8,14 @@ export interface ParallelLine {
   speaker?: string;
 }
 
+export interface StoryQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
 export interface ParallelStory {
   id: string;
   courseId: number;
@@ -21,6 +29,7 @@ export interface ParallelStory {
   durationMinutes: number;
   xpReward: number;
   lines: ParallelLine[];
+  comprehensionQuestions: StoryQuestion[];
 }
 
 export const STORIES: ParallelStory[] = [
@@ -38,13 +47,13 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "A Morning at the Arepera",
     subtitle: "Ordering a reina pepiada and a hot guayoyo in Caracas.",
     durationMinutes: 2,
-    xpReward: 15,
+    xpReward: 20,
     lines: [
       {
         id: "ve-s1-1",
         speaker: "Narrador",
-        target: "Son las ocho de la mañana en Caracas y hace una brisa muy sabrosa.",
-        english: "It is eight in the morning in Caracas and there is a lovely breeze.",
+        target: "Son las ocho de la mañana en Caracas, y hace una brisa muy sabrosa.",
+        english: "It is eight in the morning in Caracas, and there is a lovely breeze.",
       },
       {
         id: "ve-s1-2",
@@ -61,8 +70,8 @@ export const STORIES: ParallelStory[] = [
       {
         id: "ve-s1-4",
         speaker: "Carlos",
-        target: "Dame una arepa reina pepiada bien resuelta y un guayoyo, por favor.",
-        english: "Give me a generously stuffed chicken-and-avocado arepa and a light black coffee, please.",
+        target: "Dame una arepa reina pepiada bien resuelta, y un guayoyo, por favor.",
+        english: "Give me a generously stuffed chicken-and-avocado arepa, and a light black coffee, please.",
       },
       {
         id: "ve-s1-5",
@@ -77,6 +86,33 @@ export const STORIES: ParallelStory[] = [
         english: "How nice! Add two cheese sticks as well. Seriously, everything here is delicious.",
       },
     ],
+    comprehensionQuestions: [
+      {
+        id: "ve-s1-q1",
+        question: "What time of day does the story take place in Caracas?",
+        options: ["Eight in the morning", "Two in the afternoon", "Nine at night"],
+        correctIndex: 0,
+        explanation: 'Line 1 says: "Son las ocho de la mañana en Caracas" (It is eight in the morning in Caracas).',
+      },
+      {
+        id: "ve-s1-q2",
+        question: "What did Carlos originally ask for to eat and drink?",
+        options: [
+          "A cachapa and papelón con limón",
+          "An arepa reina pepiada and a guayoyo",
+          "Pabellón criollo and chicha",
+        ],
+        correctIndex: 1,
+        explanation: 'Carlos ordered: "una arepa reina pepiada bien resuelta, y un guayoyo."',
+      },
+      {
+        id: "ve-s1-q3",
+        question: "What extra item did Carlos add after Rosa's suggestion?",
+        options: ["Two hot tequeños", "A glass of water", "An empanada"],
+        correctIndex: 0,
+        explanation: 'Rosa mentioned fresh tequeños and Carlos replied: "Ponme dos tequeños también."',
+      },
+    ],
   },
   {
     id: "ve-news-turismo",
@@ -89,7 +125,7 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "News: From Mérida to Los Roques",
     subtitle: "A culture & travel bulletin covering Venezuela's mountains and islands.",
     durationMinutes: 3,
-    xpReward: 20,
+    xpReward: 25,
     lines: [
       {
         id: "ve-n1-1",
@@ -117,6 +153,33 @@ export const STORIES: ParallelStory[] = [
         english: "Local guides warmly invite visitors without shyness to try sweet corn cachapas and sugarcane limeade.",
       },
     ],
+    comprehensionQuestions: [
+      {
+        id: "ve-n1-q1",
+        question: "What attraction climbs through the Andean mountains and white clouds?",
+        options: ["The Mérida cable car (teleférico)", "The Caracas subway", "A river ferry"],
+        correctIndex: 0,
+        explanation: 'Line 2 states: "el teleférico de Mérida sube entre montañas frescas y nubes blancas."',
+      },
+      {
+        id: "ve-n1-q2",
+        question: "Roughly how far does Angel Falls (Salto Ángel) drop according to the bulletin?",
+        options: ["About 100 meters", "Nearly one kilometer", "Five kilometers"],
+        correctIndex: 1,
+        explanation: 'Line 3 mentions: "el Salto Ángel cae casi un kilómetro en medio de la selva de Canaima."',
+      },
+      {
+        id: "ve-n1-q3",
+        question: "What do local guides invite visitors to try?",
+        options: [
+          "Sushi and green tea",
+          "Cachapa and papelón con limón",
+          "Bread and espresso",
+        ],
+        correctIndex: 1,
+        explanation: 'Line 5 says: "a probar la cachapa y el papelón con limón."',
+      },
+    ],
   },
   {
     id: "ve-song-brisa",
@@ -129,17 +192,17 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "Song: Breeze of My Homeland",
     subtitle: "Original Venezuelan folk-inspired chorus about morning coffee and friends.",
     durationMinutes: 2,
-    xpReward: 15,
+    xpReward: 20,
     lines: [
       {
         id: "ve-sg1-1",
-        target: "Canta el cuatro temprano cuando sale el sol,",
-        english: "The four-string guitar sings early when the sun rises,",
+        target: "Canta el cuatro temprano, cuando sale el sol,",
+        english: "The four-string guitar sings early, when the sun rises,",
       },
       {
         id: "ve-sg1-2",
-        target: "huele a arepa caliente y a café marrón.",
-        english: "it smells like warm arepas and creamy coffee.",
+        target: "huele a arepa caliente, y a café marrón.",
+        english: "it smells like warm arepas, and creamy coffee.",
       },
       {
         id: "ve-sg1-3",
@@ -162,6 +225,29 @@ export const STORIES: ParallelStory[] = [
         english: "how wonderful life is singing this song!",
       },
     ],
+    comprehensionQuestions: [
+      {
+        id: "ve-sg1-q1",
+        question: "Which traditional Venezuelan instrument plays at sunrise in the song?",
+        options: ["El cuatro (four-string guitar)", "The piano", "The violin"],
+        correctIndex: 0,
+        explanation: 'Line 1 opens with: "Canta el cuatro temprano, cuando sale el sol."',
+      },
+      {
+        id: "ve-sg1-q2",
+        question: "Where does the breeze greeting them come from?",
+        options: ["Mount Ávila", "The airport", "The subway"],
+        correctIndex: 0,
+        explanation: 'Line 4 says: "Que la brisa del Ávila nos viene a saludar."',
+      },
+      {
+        id: "ve-sg1-q3",
+        question: 'What does "le echamos pichón" mean in the chorus?',
+        options: ["We go to sleep", "We give it our all / put in effort", "We wait in traffic"],
+        correctIndex: 1,
+        explanation: '"Echarle pichón" is a classic Venezuelan idiom meaning to work hard and give your best effort.',
+      },
+    ],
   },
 
   // ============================================================================
@@ -178,7 +264,7 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "Morning at Tokyo Station",
     subtitle: "Meeting a friend for green tea before catching the train.",
     durationMinutes: 2,
-    xpReward: 15,
+    xpReward: 20,
     lines: [
       {
         id: "jp-s1-1",
@@ -211,9 +297,32 @@ export const STORIES: ParallelStory[] = [
       {
         id: "jp-s1-5",
         speaker: "ケンジ",
-        target: "さあ、きょう と の ホテル へ いきましょう！",
+        target: "さあ、きょうと の ホテル へ いきましょう！",
         pronunciation: "Saa, Kyouto no hoteru e ikimashou!",
         english: "Come on, let's head to our hotel in Kyoto!",
+      },
+    ],
+    comprehensionQuestions: [
+      {
+        id: "jp-s1-q1",
+        question: "How soon does Yuki say their train arrives?",
+        options: ["In five minutes", "In one hour", "Tomorrow morning"],
+        correctIndex: 0,
+        explanation: 'Yuki says: "でんしゃ は あと ごふん です" (The train is in five minutes).',
+      },
+      {
+        id: "jp-s1-q2",
+        question: "What did Kenji order at the station?",
+        options: ["Two green teas", "Three sushi rolls", "One coffee"],
+        correctIndex: 0,
+        explanation: 'Kenji asked: "おちゃ を ふたつ ください" (Two green teas, please).',
+      },
+      {
+        id: "jp-s1-q3",
+        question: "Where are Kenji and Yuki heading?",
+        options: ["A school in Osaka", "A hotel in Kyoto", "The airport"],
+        correctIndex: 1,
+        explanation: 'Line 5 says: "きょうと の ホテル へ いきましょう！" (Let\'s head to our hotel in Kyoto!).',
       },
     ],
   },
@@ -228,7 +337,7 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "News: Spring Cherry Blossoms & Trains",
     subtitle: "A short seasonal news report from across Japan.",
     durationMinutes: 2,
-    xpReward: 20,
+    xpReward: 25,
     lines: [
       {
         id: "jp-n1-1",
@@ -255,6 +364,29 @@ export const STORIES: ParallelStory[] = [
         english: "Tomorrow the weather is good too. Won't you travel by train?",
       },
     ],
+    comprehensionQuestions: [
+      {
+        id: "jp-n1-q1",
+        question: "What season is described in this news report?",
+        options: ["Warm spring", "Cold winter", "Rainy autumn"],
+        correctIndex: 0,
+        explanation: 'Line 1 states: "きょう は あたたかい はる の ひ です" (Today is a warm spring day).',
+      },
+      {
+        id: "jp-n1-q2",
+        question: "Where are families and friends going?",
+        options: ["To the park", "To the airport", "To the office"],
+        correctIndex: 0,
+        explanation: 'Line 2 says: "こうえん へ いきます" (going to the park).',
+      },
+      {
+        id: "jp-n1-q3",
+        question: "How is tomorrow's weather forecast?",
+        options: ["Snowy", "Good weather too", "Stormy"],
+        correctIndex: 1,
+        explanation: 'Line 4 says: "あした も てんき が いい です" (Tomorrow the weather is good too).',
+      },
+    ],
   },
   {
     id: "jp-song-ocha",
@@ -267,7 +399,7 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "Song: The Green Tea Song",
     subtitle: "Simple rhythmic verses to practice everyday Japanese words.",
     durationMinutes: 2,
-    xpReward: 15,
+    xpReward: 20,
     lines: [
       {
         id: "jp-sg1-1",
@@ -294,6 +426,22 @@ export const STORIES: ParallelStory[] = [
         english: "So delicious, thank you very much!",
       },
     ],
+    comprehensionQuestions: [
+      {
+        id: "jp-sg1-q1",
+        question: "What color is the apple mentioned in the song?",
+        options: ["Red (あかい)", "Blue (あおい)", "Yellow"],
+        correctIndex: 0,
+        explanation: 'Line 3 mentions "あかい りんご" (a red apple).',
+      },
+      {
+        id: "jp-sg1-q2",
+        question: "What drink does the song suggest enjoying in the morning?",
+        options: ["Warm green tea", "Cold milk", "Coffee"],
+        correctIndex: 0,
+        explanation: 'Line 2 sings: "あたたかい おちゃ を のみましょう" (Let\'s drink warm green tea).',
+      },
+    ],
   },
 
   // ============================================================================
@@ -310,7 +458,7 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "The Beijing Teahouse",
     subtitle: "Two friends meet for tea, apples, and study chat.",
     durationMinutes: 2,
-    xpReward: 15,
+    xpReward: 20,
     lines: [
       {
         id: "cn-s1-1",
@@ -348,6 +496,33 @@ export const STORIES: ParallelStory[] = [
         english: "Not expensive, and the snacks here are very delicious!",
       },
     ],
+    comprehensionQuestions: [
+      {
+        id: "cn-s1-q1",
+        question: "What does Xiaoming say he does every day?",
+        options: ["Studies Chinese", "Travels by train", "Works at a hotel"],
+        correctIndex: 0,
+        explanation: 'Line 2 says: "我每天都在学习中文" (I study Chinese every day).',
+      },
+      {
+        id: "cn-s1-q2",
+        question: "Between tea and coffee, which does Xiaoming prefer?",
+        options: ["Coffee", "Tea", "Water"],
+        correctIndex: 1,
+        explanation: 'Xiaoming replies: "我喜欢喝茶" (I like drinking tea).',
+      },
+      {
+        id: "cn-s1-q3",
+        question: "How does Meiling describe the tea price and snacks?",
+        options: [
+          "Not expensive, and the snacks are very delicious",
+          "Very expensive, with no food",
+          "Closed for the afternoon",
+        ],
+        correctIndex: 0,
+        explanation: 'Line 5 says: "不贵，而且这里的点心很好吃！"',
+      },
+    ],
   },
   {
     id: "cn-news-train",
@@ -360,7 +535,7 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "News: Trains Make Travel Faster",
     subtitle: "Short Mandarin news piece about rail travel between cities.",
     durationMinutes: 2,
-    xpReward: 20,
+    xpReward: 25,
     lines: [
       {
         id: "cn-n1-1",
@@ -387,6 +562,29 @@ export const STORIES: ParallelStory[] = [
         english: "They want to buy fruit, drink hot tea, and eat rice dishes too.",
       },
     ],
+    comprehensionQuestions: [
+      {
+        id: "cn-n1-q1",
+        question: "Which city are Dad and Mom traveling to tomorrow?",
+        options: ["Shanghai", "Tokyo", "Caracas"],
+        correctIndex: 0,
+        explanation: 'Line 3 says: "明天爸爸和妈妈去上海" (Tomorrow Dad and Mom are going to Shanghai).',
+      },
+      {
+        id: "cn-n1-q2",
+        question: "Where will they stay in Shanghai?",
+        options: ["At a downtown hotel", "At the airport", "At a school"],
+        correctIndex: 0,
+        explanation: 'Line 3 specifies: "住在市中心的酒店" (staying at a downtown hotel).',
+      },
+      {
+        id: "cn-n1-q3",
+        question: "What do they plan to buy and enjoy?",
+        options: ["Fruit, hot tea, and rice dishes", "Coffee and bread only", "Tickets to a concert"],
+        correctIndex: 0,
+        explanation: 'Line 4 says: "他们想买水果、喝热茶，也想吃米饭."',
+      },
+    ],
   },
   {
     id: "cn-song-newday",
@@ -399,7 +597,7 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "Song: Hello, New Day",
     subtitle: "Bright original Mandarin lyrics practicing tones and core verbs.",
     durationMinutes: 2,
-    xpReward: 15,
+    xpReward: 20,
     lines: [
       {
         id: "cn-sg1-1",
@@ -426,6 +624,22 @@ export const STORIES: ParallelStory[] = [
         english: "Thank you, today is truly happy, goodbye!",
       },
     ],
+    comprehensionQuestions: [
+      {
+        id: "cn-sg1-q1",
+        question: "What does the singer eat and drink in line 2?",
+        options: ["A glass of water and an apple", "Tea and rice", "Coffee and bread"],
+        correctIndex: 0,
+        explanation: 'Line 2 says: "我喝一杯水，我吃一个苹果."',
+      },
+      {
+        id: "cn-sg1-q2",
+        question: "Where are the friends studying Chinese?",
+        options: ["At school (学校)", "At the airport", "At the hotel"],
+        correctIndex: 0,
+        explanation: 'Line 3 says: "朋友在学校，我们在学习中文."',
+      },
+    ],
   },
 
   // ============================================================================
@@ -442,7 +656,7 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "Morning in a Moscow Café",
     subtitle: "Warm tea, fresh bread, and friendly conversation.",
     durationMinutes: 2,
-    xpReward: 15,
+    xpReward: 20,
     lines: [
       {
         id: "ru-s1-1",
@@ -461,9 +675,9 @@ export const STORIES: ParallelStory[] = [
       {
         id: "ru-s1-3",
         speaker: "Анна",
-        target: "Тогда давай пить горячий чай и есть свежий хлеб!",
-        pronunciation: "Togda davay pit goryachiy chay i yest svezhiy khleb!",
-        english: "Then let's drink hot tea and eat fresh bread!",
+        target: "Тогда давай пить горячий чай, и есть свежий хлеб!",
+        pronunciation: "Togda davay pit goryachiy chay, i yest svezhiy khleb!",
+        english: "Then let's drink hot tea, and eat fresh bread!",
       },
       {
         id: "ru-s1-4",
@@ -480,6 +694,29 @@ export const STORIES: ParallelStory[] = [
         english: "It's inexpensive here, and everything is very delicious!",
       },
     ],
+    comprehensionQuestions: [
+      {
+        id: "ru-s1-q1",
+        question: "What does Dmitry say the weather is like outside?",
+        options: ["Cold (холодно)", "Very hot", "Rainy"],
+        correctIndex: 0,
+        explanation: 'Dmitry says: "на улице холодно" (it is cold outside).',
+      },
+      {
+        id: "ru-s1-q2",
+        question: "What does Anna suggest having to warm up?",
+        options: ["Hot tea and fresh bread", "Cold water and apples", "Sushi and rice"],
+        correctIndex: 0,
+        explanation: 'Line 3 says: "давай пить горячий чай, и есть свежий хлеб!"',
+      },
+      {
+        id: "ru-s1-q3",
+        question: "How does Anna describe the prices and food at the café?",
+        options: ["Inexpensive and very delicious", "Expensive and slow", "Only coffee is served"],
+        correctIndex: 0,
+        explanation: 'Line 5 says: "Здесь недорого, и всё очень вкусно!"',
+      },
+    ],
   },
   {
     id: "ru-news-train",
@@ -492,7 +729,7 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "News: Train Across the Cities",
     subtitle: "A quick travel news brief about Russian railways and weather.",
     durationMinutes: 2,
-    xpReward: 20,
+    xpReward: 25,
     lines: [
       {
         id: "ru-n1-1",
@@ -502,9 +739,9 @@ export const STORIES: ParallelStory[] = [
       },
       {
         id: "ru-n1-2",
-        target: "На вокзале пассажиры читают книги и пьют тёплый чай.",
-        pronunciation: "Na vokzale passazhiry chitayut knigi i pyut tyoplyy chay.",
-        english: "At the station passengers read books and drink warm tea.",
+        target: "На вокзале пассажиры читают книги, и пьют тёплый чай.",
+        pronunciation: "Na vokzale passazhiry chitayut knigi, i pyut tyoplyy chay.",
+        english: "At the station passengers read books, and drink warm tea.",
       },
       {
         id: "ru-n1-3",
@@ -514,9 +751,32 @@ export const STORIES: ParallelStory[] = [
       },
       {
         id: "ru-n1-4",
-        target: "Туристы говорят по-русски и рады видеть красивый город.",
-        pronunciation: "Turisty govoryat po-russki i rady videt krasivyy gorod.",
-        english: "Tourists speak Russian and are happy to see the beautiful city.",
+        target: "Туристы говорят по-русски, и рады видеть красивый город.",
+        pronunciation: "Turisty govoryat po-russki, i rady videt krasivyy gorod.",
+        english: "Tourists speak Russian, and are happy to see the beautiful city.",
+      },
+    ],
+    comprehensionQuestions: [
+      {
+        id: "ru-n1-q1",
+        question: "Which two cities does the new fast train connect?",
+        options: ["Moscow and Saint Petersburg", "Tokyo and Kyoto", "Caracas and Mérida"],
+        correctIndex: 0,
+        explanation: 'Line 1 says: "идёт из Москвы в Санкт-Петербург."',
+      },
+      {
+        id: "ru-n1-q2",
+        question: "What are passengers doing at the station?",
+        options: ["Reading books and drinking warm tea", "Sleeping on the floor", "Buying apples"],
+        correctIndex: 0,
+        explanation: 'Line 2 says: "пассажиры читают книги, и пьют тёплый чай."',
+      },
+      {
+        id: "ru-n1-q3",
+        question: "What will the weather be like in the city tomorrow?",
+        options: ["Warm (тепло)", "Freezing", "Windy"],
+        correctIndex: 0,
+        explanation: 'Line 3 says: "Завтра в городе будет тепло."',
       },
     ],
   },
@@ -531,7 +791,7 @@ export const STORIES: ParallelStory[] = [
     englishTitle: "Song: Warm Tea and Friends",
     subtitle: "Cozy original Russian verses for practicing rhythm and Cyrillic.",
     durationMinutes: 2,
-    xpReward: 15,
+    xpReward: 20,
     lines: [
       {
         id: "ru-sg1-1",
@@ -556,6 +816,22 @@ export const STORIES: ParallelStory[] = [
         target: "спасибо за улыбку, мой хороший друг!",
         pronunciation: "spasibo za ulybku, moy khoroshiy drug!",
         english: "thank you for the smile, my good friend!",
+      },
+    ],
+    comprehensionQuestions: [
+      {
+        id: "ru-sg1-q1",
+        question: "What is waiting at the table in line 2?",
+        options: ["Warm tea and an apple", "Bread and milk", "Coffee and cake"],
+        correctIndex: 0,
+        explanation: 'Line 2 says: "Тёплый чай и яблоко ждут нас за столом."',
+      },
+      {
+        id: "ru-sg1-q2",
+        question: "What does the singer thank their good friend for?",
+        options: ["For the smile (за улыбку)", "For the train ticket", "For the map"],
+        correctIndex: 0,
+        explanation: 'Line 4 says: "спасибо за улыбку, мой хороший друг!"',
       },
     ],
   },

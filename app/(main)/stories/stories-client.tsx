@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   GraduationCap,
+  HelpCircle,
   Languages,
   Music,
   Newspaper,
@@ -17,6 +18,7 @@ import {
   Play,
   Square,
   Volume2,
+  XCircle,
 } from "lucide-react";
 
 import { Course } from "@/lib/curriculum";
@@ -60,11 +62,14 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
   // Dictation state
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeLineIdx, setActiveLineIdx] = useState<number>(-1);
-  const [rate, setRate] = useState<number>(1);
+  const [rate, setRate] = useState<number>(0.96);
   const [showPronunciation, setShowPronunciation] = useState(true);
   const [showEnglish, setShowEnglish] = useState(true);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
+
+  // Comprehension quiz state (per questionId -> chosen option index)
+  const [answers, setAnswers] = useState<Record<string, number>>({});
 
   const playingRef = useRef(false);
   const rateRef = useRef(rate);
@@ -88,7 +93,11 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
     stopSpeaking();
   };
 
-  const speakLineAndContinue = (story: ParallelStory, idx: number, continuous: boolean) => {
+  const speakLineAndContinue = (
+    story: ParallelStory,
+    idx: number,
+    continuous: boolean
+  ) => {
     if (idx < 0 || idx >= story.lines.length) {
       playingRef.current = false;
       setIsPlaying(false);
@@ -106,11 +115,12 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
       rate: rateRef.current,
       onEnd: () => {
         if (continuous && playingRef.current) {
+          // Natural breath pause between parallel-text lines
           window.setTimeout(() => {
             if (playingRef.current) {
               speakLineAndContinue(story, idx + 1, true);
             }
-          }, 350);
+          }, 620);
         } else if (!continuous) {
           setIsPlaying(false);
         }
@@ -150,18 +160,25 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
           setCompletedIds((prev) =>
             prev.includes(story.id) ? prev : [...prev, story.id]
           );
-          toast.success(`Great listening! Earned +${res.xp} XP.`);
+          toast.success(`Great comprehension! Earned +${res.xp} XP.`);
         })
         .catch(() => toast.error("Could not save story XP."));
     });
   };
 
-  // Active Parallel-Text Reader View
+  // Active Parallel-Text Reader + Comprehension Quiz View
   if (activeStory) {
     const meta = CATEGORY_META[activeStory.category];
     const MetaIcon = meta.Icon;
     const isCompleted = completedIds.includes(activeStory.id);
     const hasNonLatin = activeStory.courseCode !== "es";
+
+    const questions = activeStory.comprehensionQuestions;
+    const answeredCount = questions.filter((q) => answers[q.id] !== undefined).length;
+    const correctCount = questions.filter(
+      (q) => answers[q.id] === q.correctIndex
+    ).length;
+    const allAnswered = answeredCount === questions.length;
 
     return (
       <div className="space-y-5 pb-20 lg:pb-8">
@@ -171,6 +188,7 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
             size="sm"
             onClick={() => {
               stopDictation();
+              setAnswers({});
               setActiveStory(null);
             }}
             className="normal-case font-bold text-slate-600"
@@ -242,14 +260,17 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
           </div>
 
           <div className="flex items-center gap-x-1.5 flex-wrap">
+            <span className="hidden sm:inline-block text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+              Natural breath pauses · {activeStory.locale}
+            </span>
             <Button
               type="button"
               size="sm"
               variant="default"
-              onClick={() => setRate((r) => (r === 1 ? 0.7 : 1))}
+              onClick={() => setRate((r) => (r >= 0.9 ? 0.7 : 0.96))}
               className="h-9 px-3 text-xs normal-case"
             >
-              Speed: {rate === 1 ? "1.0x" : "0.7x"}
+              Speed: {rate >= 0.9 ? "Natural" : "0.7x Slow"}
             </Button>
             {hasNonLatin && (
               <Button
@@ -368,11 +389,104 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
           })}
         </div>
 
+        {/* Story Comprehension Quiz */}
+        <section className="rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-x-2">
+              <HelpCircle className="h-5 w-5 text-indigo-600" />
+              <h2 className="text-lg font-extrabold text-neutral-800">
+                Comprehension Check ({answeredCount}/{questions.length})
+              </h2>
+            </div>
+            {allAnswered && (
+              <span className="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold">
+                Score: {correctCount}/{questions.length} (
+                {Math.round((correctCount / questions.length) * 100)}%)
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-slate-600">
+            Answer these questions about what was said in the story to verify your comprehension.
+          </p>
+
+          <div className="space-y-4">
+            {questions.map((q, qIdx) => {
+              const chosen = answers[q.id];
+              const isAnswered = chosen !== undefined;
+              const isRight = chosen === q.correctIndex;
+
+              return (
+                <div
+                  key={q.id}
+                  className="rounded-2xl border-2 border-slate-200 bg-white p-4 space-y-3"
+                >
+                  <p className="font-extrabold text-neutral-800 text-sm lg:text-base">
+                    {qIdx + 1}. {q.question}
+                  </p>
+                  <div className="grid grid-cols-1 gap-2">
+                    {q.options.map((opt, optIdx) => {
+                      const picked = chosen === optIdx;
+                      const correctOpt = optIdx === q.correctIndex;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() =>
+                            setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
+                          }
+                          className={cn(
+                            "w-full text-left px-4 py-2.5 rounded-xl border-2 font-bold text-sm transition flex items-center justify-between gap-x-2",
+                            !isAnswered &&
+                              "border-slate-200 hover:border-sky-300 hover:bg-sky-50/40 text-neutral-700",
+                            isAnswered &&
+                              correctOpt &&
+                              "border-green-400 bg-green-50 text-green-800",
+                            isAnswered &&
+                              picked &&
+                              !correctOpt &&
+                              "border-rose-400 bg-rose-50 text-rose-800",
+                            isAnswered &&
+                              !picked &&
+                              !correctOpt &&
+                              "border-slate-100 text-slate-400"
+                          )}
+                        >
+                          <span>{opt}</span>
+                          {isAnswered && correctOpt && (
+                            <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
+                          )}
+                          {isAnswered && picked && !correctOpt && (
+                            <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {isAnswered && (
+                    <p
+                      className={cn(
+                        "text-xs font-semibold rounded-xl px-3 py-2",
+                        isRight
+                          ? "bg-green-50 text-green-800 border border-green-200"
+                          : "bg-amber-50 text-amber-900 border border-amber-200"
+                      )}
+                    >
+                      {q.explanation}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         {/* Completion Action */}
         <div className="rounded-2xl border-2 border-slate-200 bg-white p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
             <p className="font-extrabold text-neutral-800">
-              Finished reading &amp; listening?
+              {allAnswered
+                ? `Comprehension complete (${correctCount}/${questions.length})!`
+                : "Finished reading & comprehension check?"}
             </p>
             <p className="text-sm text-slate-500">
               Claim +{activeStory.xpReward} XP toward your daily quests and streak.
@@ -412,7 +526,7 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
           Stories, News &amp; Songs
         </h1>
         <p className="text-slate-500 text-sm lg:text-base">
-          Read and listen with side-by-side parallel text that speaks aloud in your target language while showing the English equivalent.
+          Listen with breath-paced regional accents and side-by-side English parallel text, then test your understanding with comprehension questions.
         </p>
       </div>
 
@@ -481,10 +595,14 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
               key={story.id}
               role="button"
               tabIndex={0}
-              onClick={() => setActiveStory(story)}
+              onClick={() => {
+                setAnswers({});
+                setActiveStory(story);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
+                  setAnswers({});
                   setActiveStory(story);
                 }
               }}
@@ -506,7 +624,7 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
                     CEFR {story.cefrLevel}
                   </span>
                   <span className="text-xs font-bold text-slate-400">
-                    {story.lines.length} lines · ~{story.durationMinutes} min · +{story.xpReward} XP
+                    {story.lines.length} lines · {story.comprehensionQuestions.length} quiz Qs · +{story.xpReward} XP
                   </span>
                 </div>
                 <div>
@@ -521,7 +639,7 @@ export const StoriesClient = ({ courses, initialCourseId }: Props) => {
               </div>
               <Button variant="secondary" size="sm" className="shrink-0 self-start sm:self-center">
                 <Play className="h-4 w-4 mr-1.5" />
-                Read &amp; Listen
+                Read &amp; Quiz
               </Button>
             </div>
           );

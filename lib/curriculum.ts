@@ -1,4 +1,4 @@
-export type ChallengeType = "SELECT" | "ASSIST" | "WORD_BANK" | "TYPE" | "SPEAK";
+export type ChallengeType = "SELECT" | "ASSIST" | "WORD_BANK" | "TYPE" | "SPEAK" | "MATCH_PAIRS" | "VOICE_REPLY";
 
 export interface ChallengeOption {
   id: number;
@@ -22,10 +22,15 @@ export interface Challenge {
   // For WORD_BANK challenges
   wordBank?: { text: string; pronunciation?: string }[];
   correctTokens?: string[];
-  // For TYPE challenges
+  // For TYPE, SPEAK, VOICE_REPLY challenges
   acceptedAnswers?: string[];
   displayAnswer?: string;
   hint?: string;
+  // For MATCH_PAIRS challenges
+  matchPairs?: { id: string; target: string; pronunciation?: string; english: string }[];
+  // For VOICE_REPLY challenges
+  replyPromptEnglish?: string;
+  sampleReply?: string;
   challengeOptions: ChallengeOption[];
 }
 
@@ -227,6 +232,55 @@ function makeSpeak(
   };
 }
 
+
+function makeMatchPairs(
+  lessonId: number,
+  order: number,
+  question: string,
+  pairs: { target: string; pronunciation?: string; english: string }[]
+): Challenge {
+  const challengeId = nextChallengeId++;
+  return {
+    id: challengeId,
+    lessonId,
+    type: "MATCH_PAIRS",
+    question,
+    order,
+    matchPairs: pairs.map((p, idx) => ({
+      id: `${challengeId}-p${idx}`,
+      ...p,
+    })),
+    challengeOptions: [],
+  };
+}
+
+function makeVoiceReply(
+  lessonId: number,
+  order: number,
+  speakerQuestion: string,
+  replyPromptEnglish: string,
+  acceptedAnswers: string[],
+  sampleReply: string,
+  meta?: { subtext?: string; hint?: string }
+): Challenge {
+  const challengeId = nextChallengeId++;
+  return {
+    id: challengeId,
+    lessonId,
+    type: "VOICE_REPLY",
+    question: speakerQuestion,
+    questionSubtext: meta?.subtext ?? null,
+    speakText: speakerQuestion,
+    order,
+    replyPromptEnglish,
+    acceptedAnswers,
+    sampleReply,
+    displayAnswer: sampleReply,
+    hint: meta?.hint,
+    challengeOptions: [],
+  };
+}
+
 // ============================================================================
 // 1. VENEZUELAN SPANISH COURSE (5 Units · 20 Lessons)
 // ============================================================================
@@ -309,6 +363,21 @@ const venezuelanSpanishCourse: Course = {
               { hint: "Starts with Ch..." }
             ),
             makeSpeak(1001, 6, "¡Épale, qué más!", "Hey there, what's up?", ["epale que mas", "épale qué más", "epale", "que mas"]),
+            makeMatchPairs(1001, 7, "Match each Venezuelan phrase to its English meaning", [
+              { target: "¡Épale!", english: "Hey there!" },
+              { target: "¿Qué más?", english: "What's up?" },
+              { target: "¡Chévere!", english: "Cool / Awesome!" },
+              { target: "A la orden", english: "You're welcome" },
+            ]),
+            makeVoiceReply(
+              1001,
+              8,
+              "¡Épale, pana! ¿Qué más? ¿Todo bien?",
+              "Hey buddy! What's up? All good? — Reply in Venezuelan Spanish (say 'Todo chévere' or 'Todo bien, gracias')!",
+              ["todo chevere", "todo chévere", "chevere", "chévere", "todo bien", "todo bien gracias", "muy bien", "bien gracias"],
+              "¡Todo chévere, gracias!",
+              { hint: "Try saying: Todo chévere" }
+            ),
           ],
         },
         {
@@ -432,6 +501,28 @@ const venezuelanSpanishCourse: Course = {
               { speakText: "Todo chévere" }
             ),
             makeSpeak(1004, 4, "Todo chévere, mi pana", "All good, my friend", ["todo chevere mi pana", "todo chévere mi pana", "todo chevere pana"]),
+          ],
+        },
+        {
+          id: 1021,
+          unitId: 101,
+          title: "Introductions & Origins",
+          topic: "Say where you're from and reply by voice",
+          order: 5,
+          challenges: [
+            makeSelect(1021, 1, 'How do you ask "Where are you from?" warmly?', [
+              { text: "¿De dónde eres?", correct: true },
+              { text: "¿Dónde está la cola?", correct: false },
+              { text: "¿Cuánto cuesta?", correct: false },
+            ]),
+            makeMatchPairs(1021, 2, "Match the introduction sentences", [
+              { target: "Mucho gusto, pana", english: "Nice to meet you, buddy" },
+              { target: "Soy de Caracas", english: "I am from Caracas" },
+              { target: "Me llamo Sofía", english: "My name is Sofía" },
+              { target: "Nos vemos pronto", english: "See you soon" },
+            ]),
+            makeWordBank(1021, 3, 'Build: "Nice to meet you, I am from Venezuela"', ["Mucho", "gusto,", "soy", "de", "Venezuela"], [{ text: "chao" }, { text: "metro" }], undefined, { speakText: "Mucho gusto, soy de Venezuela" }),
+            makeVoiceReply(1021, 4, "¡Épale! Mucho gusto. ¿Cómo te llamas tú?", "Hey! Nice to meet you. What is your name? — Reply with 'Me llamo ...' or 'Mucho gusto'!", ["me llamo", "mucho gusto", "soy", "hola mucho gusto"], "Mucho gusto, me llamo Alex.", { hint: "Start with: Me llamo..." }),
           ],
         },
       ],
@@ -612,6 +703,28 @@ const venezuelanSpanishCourse: Course = {
               "I want a guayoyo (light black coffee)",
               { speakText: "Quiero un guayoyo" }
             ),
+          ],
+        },
+        {
+          id: 1022,
+          unitId: 102,
+          title: "Market Fruits & Flavors",
+          topic: "Cambur, lechosa, patilla, and parchita",
+          order: 5,
+          challenges: [
+            makeSelect(1022, 1, 'What do Venezuelans call a banana?', [
+              { text: "el cambur", correct: true },
+              { text: "la lechosa", correct: false },
+              { text: "la patilla", correct: false },
+            ]),
+            makeMatchPairs(1022, 2, "Match the Venezuelan fruit names", [
+              { target: "el cambur", english: "banana" },
+              { target: "la lechosa", english: "papaya" },
+              { target: "la patilla", english: "watermelon" },
+              { target: "la parchita", english: "passion fruit" },
+            ]),
+            makeSpeak(1022, 3, "Dame un jugo de parchita, por favor", "Give me a passion fruit juice, please", ["dame un jugo de parchita por favor", "un jugo de parchita", "jugo de parchita"]),
+            makeVoiceReply(1022, 4, "¡A la orden! ¿De qué quieres tu jugo natural hoy?", "At your service! What flavor natural juice do you want today? — Reply with parchita, patilla, lechosa, or cambur!", ["parchita", "jugo de parchita", "patilla", "lechosa", "cambur", "de parchita", "quiero de parchita"], "De parchita, por favor.", { hint: "Say: De parchita, por favor" }),
           ],
         },
       ],
@@ -795,6 +908,27 @@ const venezuelanSpanishCourse: Course = {
             ),
           ],
         },
+        {
+          id: 1023,
+          unitId: 103,
+          title: "Asking Directions",
+          topic: "Find corners, plazas, and bus stops",
+          order: 5,
+          challenges: [
+            makeMatchPairs(1023, 1, "Match the street direction phrases", [
+              { target: "sigue derecho", english: "go straight ahead" },
+              { target: "cruza a la derecha", english: "turn right" },
+              { target: "a la izquierda", english: "to the left" },
+              { target: "en la esquina", english: "on the corner" },
+            ]),
+            makeAssist(1023, 2, "La parada está en la esquina", [
+              { text: "The bus stop is on the corner", correct: true },
+              { text: "The fridge is in the kitchen", correct: false },
+              { text: "The party starts tomorrow", correct: false },
+            ], { speakText: "La parada está en la esquina" }),
+            makeVoiceReply(1023, 3, "Disculpa, pana, ¿cómo llego al metro?", "Excuse me buddy, how do I get to the subway? — Reply with 'Sigue derecho' or 'En la esquina'!", ["sigue derecho", "derecho", "a la derecha", "a la izquierda", "en la esquina", "cruza a la derecha"], "Sigue derecho y cruza a la derecha.", { hint: "Try: Sigue derecho" }),
+          ],
+        },
       ],
     },
     {
@@ -974,6 +1108,23 @@ const venezuelanSpanishCourse: Course = {
               "How nice! / So cool!",
               { speakText: "¡Qué fino!" }
             ),
+          ],
+        },
+        {
+          id: 1024,
+          unitId: 104,
+          title: "Plans, Moods & Reactions",
+          topic: "Express energy, fatigue, and weekend plans",
+          order: 5,
+          challenges: [
+            makeMatchPairs(1024, 1, "Match the Venezuelan everyday sentences", [
+              { target: "Tengo mucha flojera hoy", english: "I feel super lazy today" },
+              { target: "Estoy pelando esta semana", english: "I'm broke this week" },
+              { target: "Vamos a rumbear el sábado", english: "Let's go out Saturday" },
+              { target: "¡Qué molleja de calor!", english: "Whoa, what crazy heat!" },
+            ]),
+            makeSpeak(1024, 2, "De pana, hoy estoy súper contento", "Seriously, today I am super happy", ["de pana hoy estoy super contento", "hoy estoy super contento", "estoy contento"]),
+            makeVoiceReply(1024, 3, "¿Qué hacemos este fin de semana, pana?", "What should we do this weekend, buddy? — Reply with 'Vamos a la playa' or 'Vamos a comer arepas'!", ["vamos a la playa", "la playa", "vamos a comer", "arepas", "vamos a rumbear", "rumba", "comer arepas"], "¡Vamos a la playa y a comer arepas!", { hint: "Say: Vamos a la playa" }),
           ],
         },
       ],
@@ -1163,6 +1314,127 @@ const venezuelanSpanishCourse: Course = {
             ),
           ],
         },
+        {
+          id: 1025,
+          unitId: 105,
+          title: "Travel Bookings & Stories",
+          topic: "Plan trips across Venezuela's regions",
+          order: 5,
+          challenges: [
+            makeMatchPairs(1025, 1, "Match the Venezuelan travel sentences", [
+              { target: "Quiero conocer Los Roques", english: "I want to visit Los Roques" },
+              { target: "Subimos al teleférico de Mérida", english: "We went up the Mérida cable car" },
+              { target: "El Salto Ángel es impresionante", english: "Angel Falls is breathtaking" },
+              { target: "¿Cómo estáis vos en Maracaibo?", english: "How are you in Maracaibo?" },
+            ]),
+            makeVoiceReply(1025, 2, "¿Qué parte de Venezuela te gustaría visitar primero?", "Which part of Venezuela would you like to visit first? — Reply with Los Roques, Mérida, Margarita, or Caracas!", ["los roques", "merida", "mérida", "margarita", "caracas", "canaima", "salto angel", "la playa"], "Quiero conocer Los Roques y Mérida.", { hint: "Say: Quiero conocer Los Roques" }),
+          ],
+        },
+      ],
+    },
+    {
+      id: 106,
+      courseId: 1,
+      title: "Unit 6",
+      description: "Cultura, Música y Conversación: joropo, opinions, work, and B1 fluency",
+      accentColor: "bg-indigo-500",
+      cefrLevel: "B1",
+      cefrOutcome: "After completing Unit 6, you'll reach CEFR B1 — discussing Venezuelan music, work, stories, and sharing opinions naturally in conversation.",
+      order: 6,
+      grammarTip:
+        "At B1 level, connect ideas smoothly with 'porque' (because), 'aunque' (although), and 'creo que...' (I think that...). In Venezuelan culture, music like 'joropo', 'gaita zuliana', and instruments like 'el cuatro' and 'las maracas' spark great conversations!",
+      vocab: [
+        { term: "el cuatro", meaning: "traditional Venezuelan four-string guitar" },
+        { term: "el joropo", meaning: "national folk music and dance" },
+        { term: "la gaita zuliana", meaning: "festive Zulia music played at year-end" },
+        { term: "el béisbol", meaning: "baseball (Venezuela's favorite sport)" },
+        { term: "creo que...", meaning: "I think that..." },
+        { term: "me parece brutal", meaning: "it seems awesome to me" },
+        { term: "el trabajo / la oficina", meaning: "work / the office" },
+        { term: "el cuento", meaning: "story / tale" },
+      ],
+      lessons: [
+        {
+          id: 1026,
+          unitId: 106,
+          title: "Music & Traditions",
+          topic: "El cuatro, joropo, gaita, and béisbol",
+          order: 1,
+          challenges: [
+            makeSelect(1026, 1, "What is Venezuela's traditional national folk music and dance?", [
+              { text: "el joropo", correct: true },
+              { text: "el guayoyo", correct: false },
+              { text: "la nevera", correct: false },
+            ]),
+            makeMatchPairs(1026, 2, "Match Venezuelan cultural terms", [
+              { target: "el cuatro", english: "four-string guitar" },
+              { target: "el joropo", english: "traditional folk dance" },
+              { target: "la gaita zuliana", english: "festive Zulia music" },
+              { target: "el béisbol", english: "baseball" },
+            ]),
+            makeSpeak(1026, 3, "Me encanta escuchar gaita y joropo", "I love listening to gaita and joropo", ["me encanta escuchar gaita y joropo", "escuchar gaita y joropo"]),
+          ],
+        },
+        {
+          id: 1027,
+          unitId: 106,
+          title: "Work, Study & Goals",
+          topic: "Talk about projects, studies, and ambitions",
+          order: 2,
+          challenges: [
+            makeAssist(1027, 1, "Estoy echándole pichón al proyecto", [
+              { text: "I'm working super hard on the project", correct: true },
+              { text: "I'm canceling the trip today", correct: false },
+              { text: "I forgot my keys on the bus", correct: false },
+            ], { speakText: "Estoy echándole pichón al proyecto" }),
+            makeWordBank(1027, 2, 'Build: "I study Spanish because I want to travel"', ["Estudio", "español", "porque", "quiero", "viajar"], [{ text: "cola" }, { text: "nevera" }], undefined, { speakText: "Estudio español porque quiero viajar" }),
+            makeVoiceReply(1027, 3, "¿Por qué estás aprendiendo español venezolano?", "Why are you learning Venezuelan Spanish? — Reply by voice or typing!", ["porque quiero viajar", "quiero viajar", "me encanta venezuela", "tengo amigos", "tengo panas", "para hablar", "porque me gusta"], "Porque quiero viajar y hablar con mis panas.", { hint: "Try: Porque quiero viajar" }),
+          ],
+        },
+        {
+          id: 1028,
+          unitId: 106,
+          title: "Opinions & Debate",
+          topic: "Share what you think naturally",
+          order: 3,
+          challenges: [
+            makeMatchPairs(1028, 1, "Match opinion starters in Venezuelan Spanish", [
+              { target: "De pana creo que...", english: "Honestly I think that..." },
+              { target: "Me parece brutal", english: "It seems awesome to me" },
+              { target: "Tienes toda la razón", english: "You are completely right" },
+              { target: "Aunque hace calor...", english: "Although it is hot..." },
+            ]),
+            makeType(1028, 2, 'Translate to English: "Tienes toda la razón"', ["you are completely right", "you are totally right", "you are right", "youre right"], "You are completely right", { speakText: "Tienes toda la razón" }),
+          ],
+        },
+        {
+          id: 1029,
+          unitId: 106,
+          title: "Real-World Voice Dialogues",
+          topic: "Hold a flowing Venezuelan conversation",
+          order: 4,
+          challenges: [
+            makeVoiceReply(1029, 1, "¡Épale! ¿Prefieres la arepa reina pepiada o la cachapa con queso?", "Hey! Do you prefer the reina pepiada arepa or cachapa with cheese? — Reply in Spanish!", ["arepa", "reina pepiada", "prefiero la arepa", "cachapa", "prefiero la cachapa", "las dos", "ambas"], "Prefiero la arepa reina pepiada, ¡es brutal!", { hint: "Say: Prefiero la arepa reina pepiada" }),
+            makeSpeak(1029, 2, "De pana que hablar con panas es lo mejor", "Honestly chatting with friends is the best", ["de pana que hablar con panas es lo mejor", "hablar con panas es lo mejor"]),
+          ],
+        },
+        {
+          id: 1030,
+          unitId: 106,
+          title: "Unit 6 B1 Capstone",
+          topic: "Prove your B1 Venezuelan Spanish mastery",
+          order: 5,
+          challenges: [
+            makeMatchPairs(1030, 1, "Final B1 sentence match", [
+              { target: "Canta el cuatro al amanecer", english: "The cuatro plays at dawn" },
+              { target: "Le echamos pichón cada día", english: "We give it our all every day" },
+              { target: "Nos vemos en la playa pronto", english: "See you at the beach soon" },
+              { target: "Me parece una idea genial", english: "It seems like a great idea to me" },
+            ]),
+            makeWordBank(1030, 2, 'Build: "I think Venezuela has amazing food"', ["Creo", "que", "Venezuela", "tiene", "comida", "brutal"], [{ text: "nevera" }, { text: "cola" }], undefined, { speakText: "Creo que Venezuela tiene comida brutal" }),
+            makeVoiceReply(1030, 3, "¡Felicidades! ¿Cómo te sientes hablando español venezolano ahora?", "Congratulations! How do you feel speaking Venezuelan Spanish now? — Reply by voice!", ["muy bien", "contento", "feliz", "chevere", "chévere", "brutal", "super bien", "me siento bien"], "¡Me siento súper chévere y contento!", { hint: "Say: Me siento súper chévere" }),
+          ],
+        },
       ],
     },
   ],
@@ -1240,6 +1512,21 @@ const japaneseCourse: Course = {
               { hint: "konnichiwa" }
             ),
             makeSpeak(2001, 5, "こんにちは、ありがとう", "Hello, thank you", ["こんにちは ありがとう", "こんにちはありがとう", "konnichiwa arigatou", "konnichiwa"], { subtext: "konnichiwa, arigatou" }),
+            makeMatchPairs(2001, 6, "Match each Japanese phrase to its meaning", [
+              { target: "こんにちは", pronunciation: "konnichiwa", english: "Hello" },
+              { target: "おはよう", pronunciation: "ohayou", english: "Good morning" },
+              { target: "ありがとう", pronunciation: "arigatou", english: "Thank you" },
+              { target: "すみません", pronunciation: "sumimasen", english: "Excuse me / Sorry" },
+            ]),
+            makeVoiceReply(
+              2001,
+              7,
+              "おはようございます！おげんき です か？",
+              "Good morning! How are you? — Reply in Japanese (say 'げんき です' or 'おはよう')!",
+              ["げんきです", "げんき です", "genki desu", "はい げんきです", "hai genki desu", "おはよう", "ohayou", "こんにちは", "konnichiwa"],
+              "げんき です！ (genki desu!)",
+              { subtext: "Ohayou gozaimasu! Ogenki desu ka?", hint: "Try saying: genki desu (げんき です)" }
+            ),
           ],
         },
         {
@@ -1364,6 +1651,22 @@ const japaneseCourse: Course = {
               { おちゃ: "ocha", を: "wo", のみます: "nomimasu" },
               { speakText: "おちゃをのみます", displayAnswer: "おちゃ を のみます" }
             ),
+          ],
+        },
+        {
+          id: 2013,
+          unitId: 201,
+          title: "Sentence Matching & Dialogue",
+          topic: "Match Japanese phrases and reply by voice",
+          order: 5,
+          challenges: [
+            makeMatchPairs(2013, 1, "Match the Japanese sentences to English", [
+              { target: "わたし は がくせい です", pronunciation: "watashi wa gakusei desu", english: "I am a student" },
+              { target: "みず を ください", pronunciation: "mizu wo kudasai", english: "Water, please" },
+              { target: "おちゃ を のみます", pronunciation: "ocha wo nomimasu", english: "I drink green tea" },
+              { target: "ありがとう ございます", pronunciation: "arigatou gozaimasu", english: "Thank you very much" },
+            ]),
+            makeVoiceReply(2013, 2, "いらっしゃいませ！なに を のみます か？", "Welcome! What will you drink? — Reply in Japanese (e.g. 'おちゃ を ください' or 'みず を ください')!", ["おちゃをください", "おちゃ を ください", "ocha wo kudasai", "みずをください", "みず を ください", "mizu wo kudasai", "おちゃ", "ocha"], "おちゃ を ください！ (Ocha wo kudasai!)", { subtext: "Irasshaimase! Nani wo nomimasu ka?", hint: "Try: ocha wo kudasai" }),
           ],
         },
       ],
@@ -1538,6 +1841,22 @@ const japaneseCourse: Course = {
             ),
           ],
         },
+        {
+          id: 2014,
+          unitId: 202,
+          title: "Tokyo Transit Conversations",
+          topic: "Match travel sentences and ask directions",
+          order: 5,
+          challenges: [
+            makeMatchPairs(2014, 1, "Match the Tokyo travel sentences", [
+              { target: "えき へ いきます", pronunciation: "eki e ikimasu", english: "I go to the station" },
+              { target: "ホテル は どこ です か", pronunciation: "hoteru wa doko desu ka", english: "Where is the hotel?" },
+              { target: "すし を たべます", pronunciation: "sushi wo tabemasu", english: "I eat sushi" },
+              { target: "にほんご を はなします", pronunciation: "nihongo wo hanashimasu", english: "I speak Japanese" },
+            ]),
+            makeVoiceReply(2014, 2, "きょう は どこ へ いきます か？", "Where are you going today? — Reply in Japanese (e.g. 'えき へ いきます' or 'がっこう へ いきます')!", ["えきへいきます", "えき へ いきます", "eki e ikimasu", "がっこうへいきます", "gakkou e ikimasu", "ホテルへいきます", "hoteru e ikimasu"], "えき へ いきます。(Eki e ikimasu.)", { subtext: "Kyou wa doko e ikimasu ka?", hint: "Try: eki e ikimasu" }),
+          ],
+        },
       ],
     },
     {
@@ -1689,6 +2008,104 @@ const japaneseCourse: Course = {
             ),
           ],
         },
+        {
+          id: 2015,
+          unitId: 203,
+          title: "Shopping Conversations",
+          topic: "Ask prices and buy gifts smoothly",
+          order: 5,
+          challenges: [
+            makeMatchPairs(2015, 1, "Match the shopping & family sentences", [
+              { target: "これ は いくら です か", pronunciation: "kore wa ikura desu ka", english: "How much is this?" },
+              { target: "これ を ください", pronunciation: "kore wo kudasai", english: "This one, please" },
+              { target: "とても おいしい です", pronunciation: "totemo oishii desu", english: "It is very delicious" },
+              { target: "かぞく と いきます", pronunciation: "kazoku to ikimasu", english: "I go with my family" },
+            ]),
+            makeVoiceReply(2015, 2, "この すし は どう です か？", "How is this sushi? — Reply in Japanese (say 'おいしい です'!) ", ["おいしいです", "おいしい です", "oishii desu", "とてもおいしいです", "totemo oishii desu", "oishii"], "おいしい です！(Oishii desu!)", { subtext: "Kono sushi wa dou desu ka?", hint: "Say: oishii desu" }),
+          ],
+        },
+      ],
+    },
+    {
+      id: 204,
+      courseId: 2,
+      title: "Unit 4",
+      description: "Seasons, Hobbies & Real Conversation: weather, dining, and A2+ fluency",
+      accentColor: "bg-rose-500",
+      cefrLevel: "A2+",
+      cefrOutcome: "After completing Unit 4, you'll reach CEFR A2+ — talking about hobbies, seasons, restaurant orders, and making plans with friends in Japanese.",
+      order: 4,
+      grammarTip:
+        "Express hobbies with 'が すき です' (ga suki desu — I like ...), e.g. 'おんがく が すき です' (I like music). Invite friends with '-ましょう' (-mashou — Let's ...): 'いきましょう' (Let's go!).",
+      vocab: [
+        { term: "はる / なつ", pronunciation: "haru / natsu", meaning: "spring / summer" },
+        { term: "あき / ふゆ", pronunciation: "aki / fuyu", meaning: "autumn / winter" },
+        { term: "おんがく", pronunciation: "ongaku", meaning: "music" },
+        { term: "えいが", pronunciation: "eiga", meaning: "movie" },
+        { term: "すき です", pronunciation: "suki desu", meaning: "I like it" },
+        { term: "いきましょう", pronunciation: "ikimashou", meaning: "let's go" },
+        { term: "てんき", pronunciation: "tenki", meaning: "weather" },
+        { term: "りょこう", pronunciation: "ryokou", meaning: "travel / trip" },
+      ],
+      lessons: [
+        {
+          id: 2016,
+          unitId: 204,
+          title: "Seasons & Weather",
+          topic: "Spring, summer, autumn, winter, and weather",
+          order: 1,
+          challenges: [
+            makeMatchPairs(2016, 1, "Match the Japanese seasons", [
+              { target: "はる", pronunciation: "haru", english: "spring" },
+              { target: "なつ", pronunciation: "natsu", english: "summer" },
+              { target: "あき", pronunciation: "aki", english: "autumn" },
+              { target: "ふゆ", pronunciation: "fuyu", english: "winter" },
+            ]),
+            makeSpeak(2016, 2, "きょう は いい てんき です", "Today is nice weather", ["きょうはいい天気です", "きょうはいいてんきです", "kyou wa ii tenki desu"], { subtext: "kyou wa ii tenki desu" }),
+          ],
+        },
+        {
+          id: 2017,
+          unitId: 204,
+          title: "Hobbies & Music",
+          topic: "Share what you love doing",
+          order: 2,
+          challenges: [
+            makeSelect(2017, 1, 'Which word means "music"?', [
+              { text: "おんがく", pronunciation: "ongaku", correct: true },
+              { text: "えいが", pronunciation: "eiga", correct: false },
+              { text: "てんき", pronunciation: "tenki", correct: false },
+            ]),
+            makeVoiceReply(2017, 2, "なに が すき です か？", "What do you like? — Reply in Japanese (e.g. 'おんがく が すき です' or 'すし が すき です')!", ["おんがくがすきです", "ongaku ga suki desu", "すしがすきです", "sushi ga suki desu", "りょこうがすきです", "ryokou ga suki desu", "えいががすきです", "eiga ga suki desu"], "おんがく が すき です！(Ongaku ga suki desu!)", { subtext: "Nani ga suki desu ka?", hint: "Try: ongaku ga suki desu" }),
+          ],
+        },
+        {
+          id: 2018,
+          unitId: 204,
+          title: "Making Plans",
+          topic: "Invite friends with -ましょう",
+          order: 3,
+          challenges: [
+            makeWordBank(2018, 1, 'Build: "Let\'s go together tomorrow"', ["あした", "いっしょ", "に", "いきましょう"], [{ text: "ふゆ", pronunciation: "fuyu" }], { あした: "ashita", いっしょ: "issho", に: "ni", いきましょう: "ikimashou" }, { speakText: "あしたいっしょにいきましょう" }),
+            makeType(2018, 2, 'Type "travel / trip" in Japanese (Kana or Romaji)', ["りょこう", "旅行", "ryokou"], "りょこう (ryokou)"),
+          ],
+        },
+        {
+          id: 2019,
+          unitId: 204,
+          title: "Unit 4 A2+ Capstone",
+          topic: "Conversational Japanese review",
+          order: 4,
+          challenges: [
+            makeMatchPairs(2019, 1, "Match the A2+ Japanese sentences", [
+              { target: "はる が すき です", pronunciation: "haru ga suki desu", english: "I like spring" },
+              { target: "えいが を みます", pronunciation: "eiga wo mimasu", english: "I watch a movie" },
+              { target: "いっしょ に いきましょう", pronunciation: "issho ni ikimashou", english: "Let's go together" },
+              { target: "りょこう は たのしい です", pronunciation: "ryokou wa tanoshii desu", english: "Travel is fun" },
+            ]),
+            makeVoiceReply(2019, 2, "あした いっしょ に えいが を みましょう か？", "Shall we watch a movie together tomorrow? — Reply with 'はい、いきましょう'!", ["はい いきましょう", "はい、いきましょう", "hai ikimashou", "いきましょう", "ikimashou", "いい です ね", "ii desu ne"], "はい、いきましょう！(Hai, ikimashou!)", { subtext: "Ashita issho ni eiga wo mimashou ka?", hint: "Say: hai ikimashou" }),
+          ],
+        },
       ],
     },
   ],
@@ -1766,6 +2183,21 @@ const chineseCourse: Course = {
               { hint: "ni hao" }
             ),
             makeSpeak(3001, 5, "你好，谢谢", "Hello, thank you", ["你好谢谢", "你好 谢谢", "ni hao xie xie", "nihao xiexie"], { subtext: "nǐ hǎo, xièxie" }),
+            makeMatchPairs(3001, 6, "Match each Mandarin sentence to its meaning", [
+              { target: "你好", pronunciation: "nǐ hǎo", english: "Hello" },
+              { target: "谢谢", pronunciation: "xièxie", english: "Thank you" },
+              { target: "再见", pronunciation: "zàijiàn", english: "Goodbye" },
+              { target: "对不起", pronunciation: "duìbuqǐ", english: "Sorry" },
+            ]),
+            makeVoiceReply(
+              3001,
+              7,
+              "你好！你今天好吗？",
+              "Hello! How are you today? — Reply in Mandarin (say '我很好，谢谢' or '很好')!",
+              ["我很好", "我很好谢谢", "我很好 谢谢", "很好", "wo hen hao", "wo hen hao xiexie", "hen hao", "你好", "ni hao"],
+              "我很好，谢谢！(Wǒ hěn hǎo, xièxie!)",
+              { subtext: "Nǐ hǎo! Nǐ jīntiān hǎo ma?", hint: "Try saying: wo hen hao xiexie" }
+            ),
           ],
         },
         {
@@ -1890,6 +2322,22 @@ const chineseCourse: Course = {
               { 我: "wǒ", 喜欢: "xǐhuan", 苹果: "píngguǒ" },
               { speakText: "我喜欢苹果", displayAnswer: "我 喜欢 苹果" }
             ),
+          ],
+        },
+        {
+          id: 3013,
+          unitId: 301,
+          title: "Sentence Matching & Teahouse Chat",
+          topic: "Match Mandarin sentences and reply by voice",
+          order: 5,
+          challenges: [
+            makeMatchPairs(3013, 1, "Match the Mandarin sentences to English", [
+              { target: "我 喝 茶", pronunciation: "wǒ hē chá", english: "I drink tea" },
+              { target: "你 好 吗", pronunciation: "nǐ hǎo ma", english: "How are you?" },
+              { target: "我 是 学生", pronunciation: "wǒ shì xuésheng", english: "I am a student" },
+              { target: "我 喜欢 苹果", pronunciation: "wǒ xǐhuan píngguǒ", english: "I like apples" },
+            ]),
+            makeVoiceReply(3013, 2, "你 喜欢 喝 茶 还是 喝 咖啡？", "Do you like drinking tea or coffee? — Reply in Mandarin (e.g. '我喜欢喝茶' or '我喝咖啡')!", ["我喜欢喝茶", "我喝茶", "wo xihuan he cha", "wo he cha", "我喜欢喝咖啡", "wo xihuan he kafei", "茶", "cha"], "我喜欢喝茶。(Wǒ xǐhuan hē chá.)", { subtext: "Nǐ xǐhuan hē chá háishi hē kāfēi?", hint: "Say: wo xihuan he cha" }),
           ],
         },
       ],
@@ -2067,6 +2515,22 @@ const chineseCourse: Course = {
             ),
           ],
         },
+        {
+          id: 3014,
+          unitId: 302,
+          title: "Travel Sentences & Voice Reply",
+          topic: "Combine verbs and travel destinations",
+          order: 5,
+          challenges: [
+            makeMatchPairs(3014, 1, "Match the Chinese travel sentences", [
+              { target: "我 去 机场", pronunciation: "wǒ qù jīchǎng", english: "I go to the airport" },
+              { target: "我 学习 中文", pronunciation: "wǒ xuéxí Zhōngwén", english: "I study Chinese" },
+              { target: "她 吃 米饭", pronunciation: "tā chī mǐfàn", english: "She eats rice" },
+              { target: "我 去 酒店", pronunciation: "wǒ qù jiǔdiàn", english: "I go to the hotel" },
+            ]),
+            makeVoiceReply(3014, 2, "你 今天 去 哪里？", "Where are you going today? — Reply in Mandarin (e.g. '我去学校' or '我去机场')!", ["我去学校", "wo qu xuexiao", "我去机场", "wo qu jichang", "我去酒店", "wo qu jiudian"], "我去学校。(Wǒ qù xuéxiào.)", { subtext: "Nǐ jīntiān qù nǎlǐ?", hint: "Say: wo qu xuexiao" }),
+          ],
+        },
       ],
     },
     {
@@ -2219,6 +2683,104 @@ const chineseCourse: Course = {
             ),
           ],
         },
+        {
+          id: 3015,
+          unitId: 303,
+          title: "Market Bargaining & Chat",
+          topic: "Match shopping phrases and reply out loud",
+          order: 5,
+          challenges: [
+            makeMatchPairs(3015, 1, "Match the shopping sentences", [
+              { target: "这个 多少钱", pronunciation: "zhège duōshao qián", english: "How much is this?" },
+              { target: "很 好吃", pronunciation: "hěn hǎochī", english: "Very delicious" },
+              { target: "我 明天 买 苹果", pronunciation: "wǒ míngtiān mǎi píngguǒ", english: "I buy apples tomorrow" },
+              { target: "我 今天 学习", pronunciation: "wǒ jīntiān xuéxí", english: "I study today" },
+            ]),
+            makeVoiceReply(3015, 2, "这个 苹果 好吃 吗？", "Is this apple delicious? — Reply in Mandarin (say '很好吃'!) ", ["很好吃", "好吃", "hen haochi", "haochi", "很 好吃"], "很好吃！(Hěn hǎochī!)", { subtext: "Zhège píngguǒ hǎochī ma?", hint: "Say: hen haochi" }),
+          ],
+        },
+      ],
+    },
+    {
+      id: 304,
+      courseId: 3,
+      title: "Unit 4",
+      description: "Weather, Hobbies & Real Conversation: seasons, dining, and A2+ fluency",
+      accentColor: "bg-blue-600",
+      cefrLevel: "A2+",
+      cefrOutcome: "After completing Unit 4, you'll reach CEFR A2+ — talking about weather, hobbies, weekend plans, and natural everyday conversations in Mandarin.",
+      order: 4,
+      grammarTip:
+        "Use '会' (huì) for learned skills ('我会说中文' — I can speak Chinese) and '一起' (yìqǐ — together) to make plans ('我们一起去吧' — Let's go together!).",
+      vocab: [
+        { term: "天气", pronunciation: "tiānqì", meaning: "weather" },
+        { term: "热 / 冷", pronunciation: "rè / lěng", meaning: "hot / cold" },
+        { term: "音乐", pronunciation: "yīnyuè", meaning: "music" },
+        { term: "电影", pronunciation: "diànyǐng", meaning: "movie" },
+        { term: "一起", pronunciation: "yìqǐ", meaning: "together" },
+        { term: "会说中文", pronunciation: "huì shuō Zhōngwén", meaning: "can speak Chinese" },
+        { term: "旅行", pronunciation: "lǚxíng", meaning: "travel" },
+        { term: "周末", pronunciation: "zhōumò", meaning: "weekend" },
+      ],
+      lessons: [
+        {
+          id: 3016,
+          unitId: 304,
+          title: "Weather & Seasons",
+          topic: "Describe hot, cold, and nice weather",
+          order: 1,
+          challenges: [
+            makeMatchPairs(3016, 1, "Match the Mandarin weather phrases", [
+              { target: "天气 很 好", pronunciation: "tiānqì hěn hǎo", english: "The weather is very nice" },
+              { target: "今天 很 热", pronunciation: "jīntiān hěn rè", english: "Today is very hot" },
+              { target: "明天 很 冷", pronunciation: "míngtiān hěn lěng", english: "Tomorrow is very cold" },
+              { target: "我 喜欢 旅行", pronunciation: "wǒ xǐhuan lǚxíng", english: "I like traveling" },
+            ]),
+            makeSpeak(3016, 2, "今天天气很好", "Today the weather is very nice", ["今天天气很好", "今天 天气 很 好", "jintian tianqi hen hao"], { subtext: "jīntiān tiānqì hěn hǎo" }),
+          ],
+        },
+        {
+          id: 3017,
+          unitId: 304,
+          title: "Hobbies & Movies",
+          topic: "Music, movies, and weekend fun",
+          order: 2,
+          challenges: [
+            makeSelect(3017, 1, 'Which word means "music"?', [
+              { text: "音乐", pronunciation: "yīnyuè", correct: true },
+              { text: "电影", pronunciation: "diànyǐng", correct: false },
+              { text: "天气", pronunciation: "tiānqì", correct: false },
+            ]),
+            makeVoiceReply(3017, 2, "周末 你 喜欢 做 什么？", "What do you like to do on the weekend? — Reply in Mandarin (e.g. '我喜欢听音乐' or '我喜欢看电影')!", ["听音乐", "我喜欢听音乐", "ting yinyue", "wo xihuan ting yinyue", "看电影", "我喜欢看电影", "kan dianying", "wo xihuan kan dianying", "旅行", "luxing"], "我喜欢听音乐和看电影。(Wǒ xǐhuan tīng yīnyuè hé kàn diànyǐng.)", { subtext: "Zhōumò nǐ xǐhuan zuò shénme?", hint: "Try: wo xihuan kan dianying" }),
+          ],
+        },
+        {
+          id: 3018,
+          unitId: 304,
+          title: "Making Plans Together",
+          topic: "Use 一起 (together) and 会 (can)",
+          order: 3,
+          challenges: [
+            makeWordBank(3018, 1, 'Build: "Let\'s go together tomorrow"', ["我们", "明天", "一起", "去"], [{ text: "冷", pronunciation: "lěng" }], { 我们: "wǒmen", 明天: "míngtiān", 一起: "yìqǐ", 去: "qù" }, { speakText: "我们明天一起去" }),
+            makeType(3018, 2, 'Type "weekend" in Chinese (汉字 or Pinyin)', ["周末", "zhoumo", "zhōumò"], "周末 (zhōumò)"),
+          ],
+        },
+        {
+          id: 3019,
+          unitId: 304,
+          title: "Unit 4 A2+ Capstone",
+          topic: "Conversational Mandarin mastery",
+          order: 4,
+          challenges: [
+            makeMatchPairs(3019, 1, "Match the A2+ Mandarin sentences", [
+              { target: "我 会 说 中文", pronunciation: "wǒ huì shuō Zhōngwén", english: "I can speak Chinese" },
+              { target: "我们 一起 吃 饭", pronunciation: "wǒmen yìqǐ chī fàn", english: "We eat a meal together" },
+              { target: "周末 去 旅行", pronunciation: "zhōumò qù lǚxíng", english: "Go traveling on the weekend" },
+              { target: "今天 天气 很 好", pronunciation: "jīntiān tiānqì hěn hǎo", english: "Today's weather is nice" },
+            ]),
+            makeVoiceReply(3019, 2, "你 会 说 中文 吗？", "Can you speak Chinese? — Reply with '我会说一点中文' or '我会说中文'!", ["我会说中文", "我会说一点中文", "wo hui shuo zhongwen", "wo hui shuo yidian zhongwen", "会", "hui"], "我会说中文！(Wǒ huì shuō Zhōngwén!)", { subtext: "Nǐ huì shuō Zhōngwén ma?", hint: "Say: wo hui shuo zhongwen" }),
+          ],
+        },
       ],
     },
   ],
@@ -2296,6 +2858,21 @@ const russianCourse: Course = {
               { hint: "privet" }
             ),
             makeSpeak(4001, 5, "Привет, спасибо", "Hi, thank you", ["привет спасибо", "privet spasibo"], { subtext: "privet, spasibo" }),
+            makeMatchPairs(4001, 6, "Match each Russian expression to its meaning", [
+              { target: "Привет", pronunciation: "privet", english: "Hi / Hello" },
+              { target: "Спасибо", pronunciation: "spasibo", english: "Thank you" },
+              { target: "Доброе утро", pronunciation: "dobroye utro", english: "Good morning" },
+              { target: "Пока", pronunciation: "poka", english: "Goodbye" },
+            ]),
+            makeVoiceReply(
+              4001,
+              7,
+              "Привет, друг! Как дела сегодня?",
+              "Hi friend! How are you today? — Reply in Russian (say 'Хорошо, спасибо' or 'Всё хорошо')!",
+              ["хорошо", "хорошо спасибо", "все хорошо", "всё хорошо", "khorosho", "khorosho spasibo", "vsyo khorosho", "horosho"],
+              "Хорошо, спасибо! (Khorosho, spasibo!)",
+              { subtext: "Privet, drug! Kak dela segodnya?", hint: "Try saying: khorosho spasibo" }
+            ),
           ],
         },
         {
@@ -2420,6 +2997,22 @@ const russianCourse: Course = {
               { Я: "ya", люблю: "lyublyu", кофе: "kofe" },
               { speakText: "Я люблю кофе", displayAnswer: "Я люблю кофе" }
             ),
+          ],
+        },
+        {
+          id: 4013,
+          unitId: 401,
+          title: "Café Sentence Matching & Voice",
+          topic: "Match Russian sentences and reply out loud",
+          order: 5,
+          challenges: [
+            makeMatchPairs(4013, 1, "Match the Russian sentences to English", [
+              { target: "Я пью чай", pronunciation: "ya pyu chay", english: "I drink tea" },
+              { target: "Доброе утро, друг", pronunciation: "dobroye utro, drug", english: "Good morning, friend" },
+              { target: "Я люблю кофе", pronunciation: "ya lyublyu kofe", english: "I love coffee" },
+              { target: "Как дела?", pronunciation: "kak dela?", english: "How are you?" },
+            ]),
+            makeVoiceReply(4013, 2, "Что вы хотите пить — чай или кофе?", "What would you like to drink — tea or coffee? — Reply in Russian (e.g. 'Чай, пожалуйста' or 'Я люблю кофе')!", ["чай пожалуйста", "чай", "chay pozhaluysta", "chay", "кофе пожалуйста", "кофе", "kofe pozhaluysta", "я пью чай", "я люблю кофе"], "Чай, пожалуйста! (Chay, pozhaluysta!)", { subtext: "Chto vy khotite pit — chay ili kofe?", hint: "Say: chay pozhaluysta" }),
           ],
         },
       ],
@@ -2600,6 +3193,22 @@ const russianCourse: Course = {
             ),
           ],
         },
+        {
+          id: 4014,
+          unitId: 402,
+          title: "Station Dialogues & Matching",
+          topic: "Match travel sentences and answer questions",
+          order: 5,
+          challenges: [
+            makeMatchPairs(4014, 1, "Match the Russian travel sentences", [
+              { target: "Где вокзал?", pronunciation: "gde vokzal?", english: "Where is the station?" },
+              { target: "Я говорю по-русски", pronunciation: "ya govoryu po-russki", english: "I speak Russian" },
+              { target: "Я читаю книгу", pronunciation: "ya chitayu knigu", english: "I am reading a book" },
+              { target: "Спасибо за чай", pronunciation: "spasibo za chay", english: "Thank you for the tea" },
+            ]),
+            makeVoiceReply(4014, 2, "Вы говорите по-русски?", "Do you speak Russian? — Reply in Russian (say 'Да, я говорю по-русски'!) ", ["да я говорю по русски", "да я говорю по-русски", "я говорю по русски", "da ya govoryu po russki", "ya govoryu po russki", "да немного"], "Да, я говорю по-русски! (Da, ya govoryu po-russki!)", { subtext: "Vy govorite po-russki?", hint: "Say: da ya govoryu po russki" }),
+          ],
+        },
       ],
     },
     {
@@ -2751,6 +3360,104 @@ const russianCourse: Course = {
             ),
           ],
         },
+        {
+          id: 4015,
+          unitId: 403,
+          title: "Weather & Café Conversations",
+          topic: "Match everyday sentences and respond by voice",
+          order: 5,
+          challenges: [
+            makeMatchPairs(4015, 1, "Match the Russian weather & café sentences", [
+              { target: "Сегодня тепло", pronunciation: "segodnya teplo", english: "Today is warm" },
+              { target: "Сколько это стоит?", pronunciation: "skolko eto stoit?", english: "How much does this cost?" },
+              { target: "Очень вкусно!", pronunciation: "ochen vkusno!", english: "Very delicious!" },
+              { target: "Кофе, пожалуйста", pronunciation: "kofe, pozhaluysta", english: "Coffee, please" },
+            ]),
+            makeVoiceReply(4015, 2, "Какая погода сегодня — тепло или холодно?", "How is the weather today — warm or cold? — Reply in Russian ('Сегодня тепло' or 'Сегодня холодно')!", ["сегодня тепло", "тепло", "segodnya teplo", "teplo", "сегодня холодно", "холодно", "kholodno"], "Сегодня тепло! (Segodnya teplo!)", { subtext: "Kakaya pogoda segodnya — teplo ili kholodno?", hint: "Say: segodnya teplo" }),
+          ],
+        },
+      ],
+    },
+    {
+      id: 404,
+      courseId: 4,
+      title: "Unit 4",
+      description: "Seasons, Hobbies & Real Conversation: culture, dining, and A2+ fluency",
+      accentColor: "bg-amber-500",
+      cefrLevel: "A2+",
+      cefrOutcome: "After completing Unit 4, you'll reach CEFR A2+ — talking about seasons, music, hobbies, and making weekend plans in Russian.",
+      order: 4,
+      grammarTip:
+        "Use 'Я хочу...' (Ya khochu... — I want...) + infinitive to talk about plans ('Я хочу путешествовать' — I want to travel), and 'Давай...' (Davay... — Let's...) to invite friends!",
+      vocab: [
+        { term: "весна / лето", pronunciation: "vesna / leto", meaning: "spring / summer" },
+        { term: "осень / зима", pronunciation: "osen / zima", meaning: "autumn / winter" },
+        { term: "музыка", pronunciation: "muzyka", meaning: "music" },
+        { term: "кино", pronunciation: "kino", meaning: "cinema / movie" },
+        { term: "вместе", pronunciation: "vmeste", meaning: "together" },
+        { term: "путешествовать", pronunciation: "puteshestvovat", meaning: "to travel" },
+        { term: "выходные", pronunciation: "vykhodnyye", meaning: "weekend" },
+        { term: "давай пойдём", pronunciation: "davay poydyom", meaning: "let's go" },
+      ],
+      lessons: [
+        {
+          id: 4016,
+          unitId: 404,
+          title: "Seasons & Nature",
+          topic: "Spring, summer, autumn, and winter",
+          order: 1,
+          challenges: [
+            makeMatchPairs(4016, 1, "Match the Russian seasons", [
+              { target: "весна", pronunciation: "vesna", english: "spring" },
+              { target: "лето", pronunciation: "leto", english: "summer" },
+              { target: "осень", pronunciation: "osen", english: "autumn" },
+              { target: "зима", pronunciation: "zima", english: "winter" },
+            ]),
+            makeSpeak(4016, 2, "Я люблю тёплое лето", "I love warm summer", ["я люблю теплое лето", "я люблю тёплое лето", "ya lyublyu tyoploye leto"], { subtext: "ya lyublyu tyoploye leto" }),
+          ],
+        },
+        {
+          id: 4017,
+          unitId: 404,
+          title: "Hobbies & Culture",
+          topic: "Music, cinema, and books",
+          order: 2,
+          challenges: [
+            makeSelect(4017, 1, 'Which word means "music"?', [
+              { text: "музыка", pronunciation: "muzyka", correct: true },
+              { text: "кино", pronunciation: "kino", correct: false },
+              { text: "зима", pronunciation: "zima", correct: false },
+            ]),
+            makeVoiceReply(4017, 2, "Что ты любишь делать в выходные?", "What do you like doing on the weekend? — Reply in Russian ('Я люблю музыку', 'Я люблю кино', or 'Я читаю книги')!", ["я люблю музыку", "музыку", "ya lyublyu muzyku", "я люблю кино", "кино", "kino", "читаю книги", "путешествовать"], "Я люблю музыку и кино! (Ya lyublyu muzyku i kino!)", { subtext: "Chto ty lyubish delat v vykhodnyye?", hint: "Try: ya lyublyu muzyku" }),
+          ],
+        },
+        {
+          id: 4018,
+          unitId: 404,
+          title: "Making Plans",
+          topic: "Invite friends with Давай пойдём",
+          order: 3,
+          challenges: [
+            makeWordBank(4018, 1, 'Build: "Let\'s go to the cinema together"', ["Давай", "пойдём", "в", "кино", "вместе"], [{ text: "зима", pronunciation: "zima" }], { Давай: "davay", пойдём: "poydyom", в: "v", кино: "kino", вместе: "vmeste" }, { speakText: "Давай пойдём в кино вместе" }),
+            makeType(4018, 2, 'Type "together" in Russian (Cyrillic or Latin)', ["вместе", "vmeste"], "вместе (vmeste)"),
+          ],
+        },
+        {
+          id: 4019,
+          unitId: 404,
+          title: "Unit 4 A2+ Capstone",
+          topic: "Conversational Russian mastery",
+          order: 4,
+          challenges: [
+            makeMatchPairs(4019, 1, "Match the A2+ Russian sentences", [
+              { target: "Я хочу путешествовать", pronunciation: "ya khochu puteshestvovat", english: "I want to travel" },
+              { target: "Давай пойдём вместе", pronunciation: "davay poydyom vmeste", english: "Let's go together" },
+              { target: "Зимой очень холодно", pronunciation: "zimoy ochen kholodno", english: "In winter it is very cold" },
+              { target: "Я люблю русскую музыку", pronunciation: "ya lyublyu russkuyu muzyku", english: "I love Russian music" },
+            ]),
+            makeVoiceReply(4019, 2, "Давай пойдём пить чай завтра?", "Shall we go drink tea tomorrow? — Reply with 'Да, конечно!' or 'Хорошо, давай!'", ["да конечно", "конечно", "da konechno", "хорошо давай", "давай", "khorosho davay", "да с удовольствием"], "Да, конечно! Давай! (Da, konechno! Davay!)", { subtext: "Davay poydyom pit chay zavtra?", hint: "Say: da konechno" }),
+          ],
+        },
       ],
     },
   ],
@@ -2836,11 +3543,13 @@ export function buildHardTestOutChallenges(unit: Unit): Challenge[] {
 
   // Prioritize harder challenge types first: TYPE -> WORD_BANK -> ASSIST -> SELECT
   const priorityOrder: Record<ChallengeType, number> = {
-    TYPE: 0,
-    SPEAK: 1,
-    WORD_BANK: 2,
-    ASSIST: 3,
-    SELECT: 4,
+    VOICE_REPLY: 0,
+    TYPE: 1,
+    SPEAK: 2,
+    MATCH_PAIRS: 3,
+    WORD_BANK: 4,
+    ASSIST: 5,
+    SELECT: 6,
   };
 
   const sortedEarlier = [...earlierChallenges].sort(
