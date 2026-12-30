@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FastForward, NotebookText } from "lucide-react";
+import { FastForward, GraduationCap, NotebookText } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { VocabEntry } from "@/lib/curriculum";
@@ -24,6 +24,8 @@ type Props = {
   title: string;
   description: string;
   accentColor?: string;
+  cefrLevel: string;
+  cefrOutcome: string;
   grammarTip: string;
   vocab: VocabEntry[];
   courseTitle: string;
@@ -36,6 +38,8 @@ export const UnitBanner = ({
   title,
   description,
   accentColor = "bg-green-500",
+  cefrLevel,
+  cefrOutcome,
   grammarTip,
   vocab,
   courseTitle,
@@ -48,6 +52,8 @@ export const UnitBanner = ({
     open({
       unitTitle: title,
       unitDescription: description,
+      cefrLevel,
+      cefrOutcome,
       courseTitle,
       courseLocale,
       grammarTip,
@@ -65,7 +71,16 @@ export const UnitBanner = ({
       )}
     >
       <div className="space-y-1.5">
-        <h3 className="text-2xl font-extrabold">{title}</h3>
+        <div className="flex items-center gap-x-2.5 flex-wrap gap-y-1">
+          <h3 className="text-2xl font-extrabold">{title}</h3>
+          <span
+            className="inline-flex items-center gap-x-1 px-2.5 py-0.5 rounded-full bg-white/20 border border-white/35 text-xs font-extrabold uppercase tracking-wide"
+            title={cefrOutcome}
+          >
+            <GraduationCap className="h-3.5 w-3.5" />
+            After Unit: CEFR {cefrLevel}
+          </span>
+        </div>
         <p className="text-base lg:text-lg text-white/95 font-medium">
           {description}
         </p>

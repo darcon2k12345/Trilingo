@@ -1,4 +1,4 @@
-export type ChallengeType = "SELECT" | "ASSIST" | "WORD_BANK" | "TYPE";
+export type ChallengeType = "SELECT" | "ASSIST" | "WORD_BANK" | "TYPE" | "SPEAK";
 
 export interface ChallengeOption {
   id: number;
@@ -51,6 +51,8 @@ export interface Unit {
   title: string;
   description: string;
   accentColor: string; // Tailwind bg class mapped in UnitBanner & mobile App
+  cefrLevel: string;
+  cefrOutcome: string;
   order: number;
   grammarTip: string;
   vocab: VocabEntry[];
@@ -200,6 +202,31 @@ function makeType(
   };
 }
 
+function makeSpeak(
+  lessonId: number,
+  order: number,
+  targetPhrase: string,
+  englishMeaning: string,
+  acceptedAnswers: string[],
+  meta?: { subtext?: string; speakAudioSrc?: string }
+): Challenge {
+  const challengeId = nextChallengeId++;
+  return {
+    id: challengeId,
+    lessonId,
+    type: "SPEAK",
+    question: targetPhrase,
+    questionSubtext: meta?.subtext ?? null,
+    speakText: targetPhrase,
+    speakAudioSrc: meta?.speakAudioSrc ?? null,
+    order,
+    acceptedAnswers,
+    displayAnswer: meta?.subtext ? `${targetPhrase} (${meta.subtext})` : targetPhrase,
+    hint: englishMeaning,
+    challengeOptions: [],
+  };
+}
+
 // ============================================================================
 // 1. VENEZUELAN SPANISH COURSE (5 Units · 20 Lessons)
 // ============================================================================
@@ -220,6 +247,8 @@ const venezuelanSpanishCourse: Course = {
       title: "Unit 1",
       description: "Saludos y Panas: Venezuelan greetings, people, and warm basics",
       accentColor: "bg-green-500",
+      cefrLevel: "A1",
+      cefrOutcome: "After completing Unit 1, you'll reach CEFR A1 Foundations — greeting Venezuelan friends, introducing yourself, and using warm everyday politeness.",
       order: 1,
       grammarTip:
         "Venezuelans love warm, friendly greetings! Say '¡Épale!' (Hey!) or '¿Qué más?' (What's up?) to friends, '¡Chévere!' when something is great, and 'A la orden' to mean 'You're welcome / Happy to help.'",
@@ -279,6 +308,7 @@ const venezuelanSpanishCourse: Course = {
               "¡Chévere!",
               { hint: "Starts with Ch..." }
             ),
+            makeSpeak(1001, 6, "¡Épale, qué más!", "Hey there, what's up?", ["epale que mas", "épale qué más", "epale", "que mas"]),
           ],
         },
         {
@@ -401,6 +431,7 @@ const venezuelanSpanishCourse: Course = {
               "All good / Everything is great",
               { speakText: "Todo chévere" }
             ),
+            makeSpeak(1004, 4, "Todo chévere, mi pana", "All good, my friend", ["todo chevere mi pana", "todo chévere mi pana", "todo chevere pana"]),
           ],
         },
       ],
@@ -411,6 +442,8 @@ const venezuelanSpanishCourse: Course = {
       title: "Unit 2",
       description: "Arepas y Sabores: arepera classics, coffee, and criollo food",
       accentColor: "bg-emerald-600",
+      cefrLevel: "A1",
+      cefrOutcome: "After completing Unit 2, you'll reach CEFR A1 — ordering arepas, tequeños, guayoyo, and criollo dishes confidently.",
       order: 2,
       grammarTip:
         "Ordering coffee in Venezuela is an art! Ask for a 'guayoyo' (smooth light black coffee), a 'negrito' (strong espresso), or a 'marrón' (coffee with milk). Pair it with an 'arepa reina pepiada' or 'tequeños'!",
@@ -461,6 +494,7 @@ const venezuelanSpanishCourse: Course = {
               "la arepa",
               { hint: "a-r-e-p-a" }
             ),
+            makeSpeak(1005, 5, "Quiero una arepa reina pepiada", "I want a chicken & avocado arepa", ["quiero una arepa reina pepiada", "una arepa reina pepiada"]),
           ],
         },
         {
@@ -588,6 +622,8 @@ const venezuelanSpanishCourse: Course = {
       title: "Unit 3",
       description: "Vida Diaria y Callejear: transit, home life, and timing",
       accentColor: "bg-amber-500",
+      cefrLevel: "A1+",
+      cefrOutcome: "After completing Unit 3, you'll reach CEFR A1+ — navigating Caracas transit, talking about home life, numbers, and daily plans.",
       order: 3,
       grammarTip:
         "Everyday nouns in Venezuela differ from Spain! You'll hear 'carro' (car), 'camionetica' (minibus), 'cola' (traffic jam or waiting line), 'nevera' (fridge), 'corotos' (stuff/things), and 'ahorita' (right now — or soon!).",
@@ -639,6 +675,7 @@ const venezuelanSpanishCourse: Course = {
               undefined,
               { speakText: "Hay mucha cola hoy" }
             ),
+            makeSpeak(1009, 5, "Hay mucha cola hoy", "There is a lot of traffic today", ["hay mucha cola hoy", "mucha cola hoy"]),
           ],
         },
         {
@@ -766,6 +803,8 @@ const venezuelanSpanishCourse: Course = {
       title: "Unit 4",
       description: "Expresiones Criollas: authentic Venezuelan idioms and vibes",
       accentColor: "bg-rose-500",
+      cefrLevel: "A2",
+      cefrOutcome: "After completing Unit 4, you'll reach CEFR A2 — using authentic Venezuelan idioms (modismos), reactions, and weather expressions.",
       order: 4,
       grammarTip:
         "Venezuelan idioms bring every conversation to life: 'de pana' means 'seriously / for real', 'echarle pichón' means 'to put your heart into it / work hard', 'estar mosca' means 'stay alert!', and a torrential tropical rainstorm is 'un palo de agua'!",
@@ -816,6 +855,7 @@ const venezuelanSpanishCourse: Course = {
               "de pana",
               { hint: "de ..." }
             ),
+            makeSpeak(1013, 5, "¡Qué fino, de pana!", "How cool, for real!", ["que fino de pana", "qué fino de pana", "que fino"]),
           ],
         },
         {
@@ -944,6 +984,8 @@ const venezuelanSpanishCourse: Course = {
       title: "Unit 5",
       description: "Regiones y Verbos: beaches, Andes, Zulia voseo, and verbs",
       accentColor: "bg-blue-600",
+      cefrLevel: "A2+",
+      cefrOutcome: "After completing Unit 5, you'll reach CEFR A2+ — discussing travel across Venezuela's regions, conjugating verbs, and recognizing Zulia voseo.",
       order: 5,
       grammarTip:
         "Venezuela is rich in regional dialects! In Zulia (Maracaibo), speakers use 'voseo' — e.g. '¿Cómo estáis vos?' (How are you?) and exclaim '¡Qué molleja!' (Whoa!). Across the country, core -ar/-er/-ir verbs like viajar (travel), hablar (speak), and comer (eat) unlock full conversations.",
@@ -994,6 +1036,7 @@ const venezuelanSpanishCourse: Course = {
               "la isla",
               { hint: "la i..." }
             ),
+            makeSpeak(1017, 5, "Quiero viajar a la playa", "I want to travel to the beach", ["quiero viajar a la playa", "viajar a la playa"]),
           ],
         },
         {
@@ -1144,6 +1187,8 @@ const japaneseCourse: Course = {
       title: "Unit 1",
       description: "Kana & first greetings: polite phrases, people, and food",
       accentColor: "bg-sky-500",
+      cefrLevel: "A1",
+      cefrOutcome: "After completing Unit 1, you'll reach CEFR A1 (JLPT N5 Foundations) — polite Japanese greetings, introductions, and food basics.",
       order: 1,
       grammarTip:
         "Japanese sentences put the verb at the end (Subject-Object-Verb). Use particle 'は' (wa) to mark the topic and 'を' (wo) to mark the direct object.",
@@ -1194,6 +1239,7 @@ const japaneseCourse: Course = {
               "こんにちは (konnichiwa)",
               { hint: "konnichiwa" }
             ),
+            makeSpeak(2001, 5, "こんにちは、ありがとう", "Hello, thank you", ["こんにちは ありがとう", "こんにちはありがとう", "konnichiwa arigatou", "konnichiwa"], { subtext: "konnichiwa, arigatou" }),
           ],
         },
         {
@@ -1328,6 +1374,8 @@ const japaneseCourse: Course = {
       title: "Unit 2",
       description: "Around Tokyo: numbers, stations, and everyday actions",
       accentColor: "bg-indigo-500",
+      cefrLevel: "A1+",
+      cefrOutcome: "After completing Unit 2, you'll reach CEFR A1+ (JLPT N5 Core) — navigating stations, numbers, and everyday -masu verbs.",
       order: 2,
       grammarTip:
         "Polite present/future verbs end in -ます (-masu): たべます (eat), のみます (drink), いきます (go). Add か (ka) at the end to turn any statement into a question!",
@@ -1371,6 +1419,7 @@ const japaneseCourse: Course = {
               { text: "に", pronunciation: "ni", correct: false },
             ]),
             makeType(2005, 4, 'Type "two" in Japanese (Kana or Romaji)', ["に", "ni"], "に (ni)"),
+            makeSpeak(2005, 5, "えき へ いきます", "I go to the station", ["えきへいきます", "駅へ行きます", "eki e ikimasu"], { subtext: "eki e ikimasu" }),
           ],
         },
         {
@@ -1497,6 +1546,8 @@ const japaneseCourse: Course = {
       title: "Unit 3",
       description: "Daily Life & Shopping: family, colors, and asking prices",
       accentColor: "bg-teal-600",
+      cefrLevel: "A2",
+      cefrOutcome: "After completing Unit 3, you'll reach CEFR A2 (JLPT N5+) — talking about family, days, colors, and shopping politely.",
       order: 3,
       grammarTip:
         "Use これ (kore — this) and それ (sore — that) when shopping! Ask 'これ は いくら です か' (kore wa ikura desu ka — How much is this?) and 'これ を ください' (This one, please).",
@@ -1542,6 +1593,7 @@ const japaneseCourse: Course = {
               "おとうさん (otousan)",
               { hint: "otousan" }
             ),
+            makeSpeak(2009, 4, "これ は いくら です か", "How much is this?", ["これはいくらですか", "kore wa ikura desu ka"], { subtext: "kore wa ikura desu ka" }),
           ],
         },
         {
@@ -1661,6 +1713,8 @@ const chineseCourse: Course = {
       title: "Unit 1",
       description: "Pinyin & everyday basics: greetings, people, and tea culture",
       accentColor: "bg-rose-500",
+      cefrLevel: "A1",
+      cefrOutcome: "After completing Unit 1, you'll reach CEFR A1 (HSK 1 Foundations) — Mandarin greetings, tones, tea culture, and basic sentences.",
       order: 1,
       grammarTip:
         "Mandarin verbs never change for person or tense! '我喝茶' (wǒ hē chá) simply follows Subject + Verb + Object, and adding '吗' (ma) turns any sentence into a yes/no question.",
@@ -1711,6 +1765,7 @@ const chineseCourse: Course = {
               "你好 (nǐ hǎo)",
               { hint: "ni hao" }
             ),
+            makeSpeak(3001, 5, "你好，谢谢", "Hello, thank you", ["你好谢谢", "你好 谢谢", "ni hao xie xie", "nihao xiexie"], { subtext: "nǐ hǎo, xièxie" }),
           ],
         },
         {
@@ -1845,6 +1900,8 @@ const chineseCourse: Course = {
       title: "Unit 2",
       description: "Daily conversations: numbers, city travel, and core verbs",
       accentColor: "bg-amber-500",
+      cefrLevel: "A1+",
+      cefrOutcome: "After completing Unit 2, you'll reach CEFR A1+ (HSK 1 Core) — Chinese numbers, city travel, and everyday verbs.",
       order: 2,
       grammarTip:
         "Chinese numbers are super logical: 一 (1), 二 (2), 三 (3), 十 (10). Combine them directly to count higher: 十一 (11), 二十 (20)!",
@@ -1888,6 +1945,7 @@ const chineseCourse: Course = {
               { text: "三", pronunciation: "sān", correct: false },
             ]),
             makeType(3005, 4, 'Type "one" in Chinese (汉字 or Pinyin)', ["一", "yi", "yī"], "一 (yī)"),
+            makeSpeak(3005, 5, "我学习中文", "I study Chinese", ["我学习中文", "我 学习 中文", "wo xuexi zhongwen"], { subtext: "wǒ xuéxí Zhōngwén" }),
           ],
         },
         {
@@ -2017,6 +2075,8 @@ const chineseCourse: Course = {
       title: "Unit 3",
       description: "Family & Shopping: family words, days, and asking prices",
       accentColor: "bg-emerald-600",
+      cefrLevel: "A2",
+      cefrOutcome: "After completing Unit 3, you'll reach CEFR A2 (HSK 2 Prep) — talking about family, dates, and asking prices while shopping.",
       order: 3,
       grammarTip:
         "Use '多少钱' (duōshao qián) to ask 'How much money?' and '买' (mǎi) for 'to buy'. Time words like 今天 (today) and 明天 (tomorrow) come right before the verb!",
@@ -2062,6 +2122,7 @@ const chineseCourse: Course = {
               "家 (jiā)",
               { hint: "jia" }
             ),
+            makeSpeak(3009, 4, "这个多少钱", "How much is this?", ["这个多少钱", "这个 多少 钱", "zhege duoshao qian"], { subtext: "zhège duōshao qián" }),
           ],
         },
         {
@@ -2182,6 +2243,8 @@ const russianCourse: Course = {
       title: "Unit 1",
       description: "Cyrillic & essentials: greetings, people, and café staples",
       accentColor: "bg-blue-600",
+      cefrLevel: "A1",
+      cefrOutcome: "After completing Unit 1, you'll reach CEFR A1 (TRKI-A1 Foundations) — reading Cyrillic greetings, café staples, and first sentences.",
       order: 1,
       grammarTip:
         "Russian has no articles ('a' or 'the') and omits 'am / is / are' in the present tense! Many Cyrillic letters look familiar (А, К, М, О, Т), while others like П (P), Р (R), and Д (D) take a little practice.",
@@ -2232,6 +2295,7 @@ const russianCourse: Course = {
               "Привет (privet)",
               { hint: "privet" }
             ),
+            makeSpeak(4001, 5, "Привет, спасибо", "Hi, thank you", ["привет спасибо", "privet spasibo"], { subtext: "privet, spasibo" }),
           ],
         },
         {
@@ -2366,6 +2430,8 @@ const russianCourse: Course = {
       title: "Unit 2",
       description: "Travel & everyday life: numbers, trains, and key verbs",
       accentColor: "bg-teal-600",
+      cefrLevel: "A1+",
+      cefrOutcome: "After completing Unit 2, you'll reach CEFR A1+ (TRKI-A1 Core) — counting, using Russian trains/stations, and conjugating verbs.",
       order: 2,
       grammarTip:
         "Russian verbs conjugate by subject! From говорить (to speak), 'I speak' is 'Я говорю' (ya govoryu), and from читать (to read), 'I read' is 'Я читаю' (ya chitayu).",
@@ -2409,6 +2475,7 @@ const russianCourse: Course = {
               { text: "один", pronunciation: "odin", correct: false },
             ]),
             makeType(4005, 4, 'Type "three" in Russian (Cyrillic or Latin)', ["три", "tri"], "три (tri)"),
+            makeSpeak(4005, 5, "Я говорю по-русски", "I speak Russian", ["я говорю по русски", "я говорю по-русски", "ya govoryu po russki"], { subtext: "ya govoryu po-russki" }),
           ],
         },
         {
@@ -2541,6 +2608,8 @@ const russianCourse: Course = {
       title: "Unit 3",
       description: "Family & Café Chat: family, weather, and ordering politely",
       accentColor: "bg-indigo-500",
+      cefrLevel: "A2",
+      cefrOutcome: "After completing Unit 3, you'll reach CEFR A2 (TRKI-A2 Prep) — discussing family, weather, and ordering politely at a café.",
       order: 3,
       grammarTip:
         "To ask 'How much does this cost?' say 'Сколько это стоит?' (Skolko eto stoit?). For polite requests in cafés, 'Можно кофе, пожалуйста?' (May I have coffee, please?) works everywhere!",
@@ -2586,6 +2655,7 @@ const russianCourse: Course = {
               "дом (dom)",
               { hint: "dom" }
             ),
+            makeSpeak(4009, 4, "Сколько это стоит?", "How much does this cost?", ["сколько это стоит", "skolko eto stoit"], { subtext: "skolko eto stoit?" }),
           ],
         },
         {
@@ -2767,9 +2837,10 @@ export function buildHardTestOutChallenges(unit: Unit): Challenge[] {
   // Prioritize harder challenge types first: TYPE -> WORD_BANK -> ASSIST -> SELECT
   const priorityOrder: Record<ChallengeType, number> = {
     TYPE: 0,
-    WORD_BANK: 1,
-    ASSIST: 2,
-    SELECT: 3,
+    SPEAK: 1,
+    WORD_BANK: 2,
+    ASSIST: 3,
+    SELECT: 4,
   };
 
   const sortedEarlier = [...earlierChallenges].sort(
@@ -2786,4 +2857,27 @@ export function buildHardTestOutChallenges(unit: Unit): Challenge[] {
   }
 
   return picked;
+}
+
+export function getCourseCefrSummary(
+  course: Course,
+  completedChallengeIds: number[]
+): { currentLevel: string; maxLevel: string } {
+  const completedSet = new Set(completedChallengeIds);
+  let currentLevel = "Pre-A1";
+  for (const unit of course.units) {
+    const allDone =
+      unit.lessons.length > 0 &&
+      unit.lessons.every(
+        (l) =>
+          l.challenges.length > 0 &&
+          l.challenges.every((ch) => completedSet.has(ch.id))
+      );
+    if (allDone) {
+      currentLevel = unit.cefrLevel;
+    }
+  }
+  const maxLevel =
+    course.units[course.units.length - 1]?.cefrLevel ?? "A1";
+  return { currentLevel, maxLevel };
 }

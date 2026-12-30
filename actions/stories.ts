@@ -1,0 +1,36 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { getSessionUserId } from "@/lib/auth";
+import { ensureStoredUser, todayDateString, updateStoredUser } from "@/lib/local-store";
+import { STORIES } from "@/lib/stories";
+
+export const completeStory = async (storyId: string) => {
+  const userId = getSessionUserId();
+  ensureStoredUser(userId);
+
+  const story = STORIES.find((s) => s.id === storyId);
+  if (!story) {
+    throw new Error("Story not found");
+  }
+
+  const today = todayDateString();
+  updateStoredUser(userId, (u) => {
+    const nextStreak =
+      u.lastActiveDate === today ? Math.max(1, u.streak) : u.streak + 1;
+    return {
+      ...u,
+      points: u.points + story.xpReward,
+      streak: nextStreak,
+      lastActiveDate: today,
+    };
+  });
+
+  revalidatePath("/stories");
+  revalidatePath("/learn");
+  revalidatePath("/quests");
+  revalidatePath("/leaderboard");
+
+  return { ok: true as const, xp: story.xpReward };
+};

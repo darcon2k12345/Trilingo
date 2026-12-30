@@ -11,6 +11,7 @@ export interface MobileUserState {
   lastActiveDate: string | null;
   isPro: boolean;
   completedChallengeIds: number[];
+  completedStoryIds: string[];
   onboarded: boolean;
 }
 
@@ -37,6 +38,7 @@ const DEFAULT_STATE: MobileUserState = {
   lastActiveDate: null,
   isPro: false,
   completedChallengeIds: [],
+  completedStoryIds: [],
   onboarded: false,
 };
 
@@ -108,6 +110,9 @@ export function loadUserState(): MobileUserState {
       ...parsed,
       completedChallengeIds: Array.isArray(parsed.completedChallengeIds)
         ? parsed.completedChallengeIds
+        : [],
+      completedStoryIds: Array.isArray(parsed.completedStoryIds)
+        ? parsed.completedStoryIds
         : [],
     };
   } catch {
@@ -220,6 +225,33 @@ export function recordUnitTestOutSuccess(
     activeCourseId: courseId,
     completedChallengeIds: Array.from(completedSet),
     points: state.points + bonusXp,
+    streak: nextStreak,
+    lastActiveDate: today,
+  };
+  saveUserState(next);
+  return next;
+}
+
+export function recordStoryComplete(
+  state: MobileUserState,
+  storyId: string,
+  xpReward: number
+): MobileUserState {
+  if (state.completedStoryIds.includes(storyId)) {
+    return state;
+  }
+  const today = todayKey();
+  const nextStreak =
+    state.lastActiveDate === today
+      ? Math.max(1, state.streak)
+      : state.lastActiveDate
+        ? state.streak + 1
+        : Math.max(1, state.streak);
+
+  const next: MobileUserState = {
+    ...state,
+    completedStoryIds: [...state.completedStoryIds, storyId],
+    points: state.points + xpReward,
     streak: nextStreak,
     lastActiveDate: today,
   };

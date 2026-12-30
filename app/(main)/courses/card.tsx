@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Check } from "lucide-react";
+import { Check, GraduationCap } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
@@ -13,6 +13,8 @@ type Props = {
   imageSrc: string;
   completedLessons: number;
   totalLessons: number;
+  currentLevel: string;
+  maxLevel: string;
   onClick: (id: number) => void;
   disabled?: boolean;
   active?: boolean;
@@ -27,6 +29,8 @@ export const Card = ({
   imageSrc,
   completedLessons,
   totalLessons,
+  currentLevel,
+  maxLevel,
   disabled,
   onClick,
   active,
@@ -80,9 +84,16 @@ export const Card = ({
         )}
       </div>
 
-      <p className="text-sm text-slate-600 mt-4 mb-4 leading-relaxed">
+      <p className="text-sm text-slate-600 mt-4 mb-3 leading-relaxed">
         {tagline}
       </p>
+
+      <div className="mb-3 flex items-center gap-x-2 text-xs font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-1.5 w-fit">
+        <GraduationCap className="h-4 w-4 shrink-0" />
+        <span>
+          Level: {currentLevel} → Goal: CEFR {maxLevel}
+        </span>
+      </div>
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs font-bold text-slate-500">

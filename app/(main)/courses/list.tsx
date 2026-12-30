@@ -12,7 +12,15 @@ import { Card } from "./card";
 type Props = {
   courses: Course[];
   activeCourseId?: number | null;
-  stats: Record<number, { completedLessons: number; totalLessons: number }>;
+  stats: Record<
+    number,
+    {
+      completedLessons: number;
+      totalLessons: number;
+      currentLevel: string;
+      maxLevel: string;
+    }
+  >;
 };
 
 export const List = ({ courses, activeCourseId, stats }: Props) => {
@@ -38,7 +46,9 @@ export const List = ({ courses, activeCourseId, stats }: Props) => {
       {courses.map((course) => {
         const courseStat = stats[course.id] ?? {
           completedLessons: 0,
-          totalLessons: 8,
+          totalLessons: 12,
+          currentLevel: "Pre-A1",
+          maxLevel: "A2",
         };
         return (
           <Card
@@ -51,6 +61,8 @@ export const List = ({ courses, activeCourseId, stats }: Props) => {
             imageSrc={course.imageSrc}
             completedLessons={courseStat.completedLessons}
             totalLessons={courseStat.totalLessons}
+            currentLevel={courseStat.currentLevel}
+            maxLevel={courseStat.maxLevel}
             onClick={onClick}
             disabled={pending}
             active={course.id === activeCourseId}

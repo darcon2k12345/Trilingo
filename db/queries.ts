@@ -209,23 +209,48 @@ export const getCourseCompletionStats = cache(async () => {
   const user = ensureStoredUser(userId);
   const completedSet = new Set(user.completedChallengeIds);
 
-  const stats: Record<number, { completedLessons: number; totalLessons: number }> = {};
+  const stats: Record<
+    number,
+    {
+      completedLessons: number;
+      totalLessons: number;
+      currentLevel: string;
+      maxLevel: string;
+    }
+  > = {};
 
   for (const course of CURRICULUM) {
     let totalLessons = 0;
     let completedLessons = 0;
+    let currentLevel = "Pre-A1";
+
     for (const unit of course.units) {
+      let unitAllComplete = unit.lessons.length > 0;
       for (const lesson of unit.lessons) {
         totalLessons += 1;
-        if (
+        const lessonDone =
           lesson.challenges.length > 0 &&
-          lesson.challenges.every((ch) => completedSet.has(ch.id))
-        ) {
+          lesson.challenges.every((ch) => completedSet.has(ch.id));
+        if (lessonDone) {
           completedLessons += 1;
+        } else {
+          unitAllComplete = false;
         }
       }
+      if (unitAllComplete) {
+        currentLevel = unit.cefrLevel;
+      }
     }
-    stats[course.id] = { completedLessons, totalLessons };
+
+    const maxLevel =
+      course.units[course.units.length - 1]?.cefrLevel ?? "A1";
+
+    stats[course.id] = {
+      completedLessons,
+      totalLessons,
+      currentLevel,
+      maxLevel,
+    };
   }
 
   return stats;

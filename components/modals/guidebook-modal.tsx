@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, Lightbulb, Volume2 } from "lucide-react";
+import { BookOpen, GraduationCap, Lightbulb, Volume2 } from "lucide-react";
 
 import {
   Dialog,
@@ -26,9 +26,15 @@ export const GuidebookModal = () => {
     <Dialog open={isOpen} onOpenChange={close}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center gap-x-2 text-green-600 font-bold text-xs uppercase tracking-wider mb-1">
-            <BookOpen className="h-4 w-4" />
-            {data.courseTitle} · {data.unitTitle} Guidebook
+          <div className="flex items-center justify-between gap-x-2 mb-1">
+            <span className="flex items-center gap-x-2 text-green-600 font-bold text-xs uppercase tracking-wider">
+              <BookOpen className="h-4 w-4" />
+              {data.courseTitle} · {data.unitTitle} Guidebook
+            </span>
+            <span className="inline-flex items-center gap-x-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold text-xs">
+              <GraduationCap className="h-3.5 w-3.5" />
+              CEFR {data.cefrLevel}
+            </span>
           </div>
           <DialogTitle className="text-2xl font-extrabold text-neutral-800">
             Key Phrases &amp; Grammar
@@ -38,7 +44,19 @@ export const GuidebookModal = () => {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-xl bg-amber-50 border-2 border-amber-200 p-4 flex gap-x-3 items-start my-2">
+        <div className="rounded-xl bg-indigo-50 border-2 border-indigo-200 p-3.5 flex gap-x-3 items-start">
+          <GraduationCap className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+              Proficiency Outcome · CEFR {data.cefrLevel}
+            </p>
+            <p className="text-sm text-indigo-950 leading-relaxed">
+              {data.cefrOutcome}
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-amber-50 border-2 border-amber-200 p-4 flex gap-x-3 items-start">
           <Lightbulb className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
@@ -50,7 +68,7 @@ export const GuidebookModal = () => {
           </div>
         </div>
 
-        <div className="space-y-2 mt-2">
+        <div className="space-y-2 mt-1">
           <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
             Vocabulary in this unit
           </p>

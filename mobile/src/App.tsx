@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
+  BookText,
   Check,
   CheckCircle2,
   Crown,
   FastForward,
   Flame,
   Globe,
+  GraduationCap,
   Infinity as InfinityIcon,
   Lightbulb,
   NotebookText,
@@ -20,7 +22,7 @@ import {
 } from "lucide-react";
 
 import { AVATAR_OPTIONS, MAX_HEARTS, POINTS_TO_REFILL, quests } from "../../constants";
-import { CURRICULUM, Lesson, Unit } from "../../lib/curriculum";
+import { CURRICULUM, getCourseCefrSummary, Lesson, Unit } from "../../lib/curriculum";
 import {
   assetPath,
   buildLeaderboard,
@@ -28,14 +30,16 @@ import {
   MobileUserState,
   recordChallengeMistake,
   recordChallengeSuccess,
+  recordStoryComplete,
   recordUnitTestOutSuccess,
   refillUserHearts,
   saveUserState,
 } from "./storage";
 import { speakMobile } from "./speech";
 import { LessonScreen } from "./LessonScreen";
+import { StoriesView } from "./StoriesView";
 
-type Tab = "learn" | "courses" | "leaderboard" | "quests" | "shop";
+type Tab = "learn" | "stories" | "courses" | "leaderboard" | "quests" | "shop";
 
 const BANNER_BG: Record<string, string> = {
   "bg-green-500": "bg-green-500",
@@ -347,7 +351,13 @@ export function App() {
                       className={`rounded-2xl p-4 text-white shadow-sm space-y-3 ${bg}`}
                     >
                       <div className="space-y-1">
-                        <h2 className="text-lg font-extrabold">{unit.title}</h2>
+                        <div className="flex items-center gap-x-2 flex-wrap gap-y-1">
+                          <h2 className="text-lg font-extrabold">{unit.title}</h2>
+                          <span className="inline-flex items-center gap-x-1 px-2 py-0.5 rounded-full bg-white/20 border border-white/35 text-[11px] font-extrabold uppercase">
+                            <GraduationCap className="h-3 w-3" />
+                            After Unit: CEFR {unit.cefrLevel}
+                          </span>
+                        </div>
                         <p className="text-xs sm:text-sm text-white/95 font-medium">
                           {unit.description}
                         </p>
@@ -436,6 +446,20 @@ export function App() {
             </div>
           )}
 
+          {/* STORIES TAB */}
+          {tab === "stories" && (
+            <StoriesView
+              activeCourseId={activeCourse.id}
+              completedStoryIds={userState.completedStoryIds}
+              onCompleteStory={(story) => {
+                setUserState((prev) =>
+                  recordStoryComplete(prev, story.id, story.xpReward)
+                );
+                showToast(`Great listening! +${story.xpReward} XP`);
+              }}
+            />
+          )}
+
           {/* COURSES TAB */}
           {tab === "courses" && (
             <div className="space-y-4">
@@ -455,6 +479,10 @@ export function App() {
                   ).length;
                   const pct = Math.round((doneCount / lessons.length) * 100);
                   const active = course.id === activeCourse.id;
+                  const cefr = getCourseCefrSummary(
+                    course,
+                    userState.completedChallengeIds
+                  );
 
                   return (
                     <button
@@ -487,9 +515,13 @@ export function App() {
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-600 mt-3 mb-3">
+                      <p className="text-xs text-slate-600 mt-3 mb-2.5">
                         {course.tagline}
                       </p>
+                      <div className="mb-2.5 inline-flex items-center gap-x-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-extrabold text-indigo-700">
+                        <GraduationCap className="h-3.5 w-3.5" />
+                        Level: {cefr.currentLevel} → Goal: CEFR {cefr.maxLevel}
+                      </div>
                       <div className="space-y-1">
                         <div className="flex justify-between text-[11px] font-bold text-slate-500">
                           <span>
@@ -739,11 +771,12 @@ export function App() {
       </main>
 
       {/* Bottom Tab Navigation */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-slate-200 px-2 pt-2 pb-2 safe-bottom">
-        <div className="max-w-lg mx-auto grid grid-cols-5 gap-1">
+      <nav className="fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-slate-200 px-1.5 pt-1.5 pb-2 safe-bottom">
+        <div className="max-w-lg mx-auto grid grid-cols-6 gap-1">
           {(
             [
               { id: "learn", label: "Learn", Icon: BookOpen },
+              { id: "stories", label: "Stories", Icon: BookText },
               { id: "courses", label: "Courses", Icon: Globe },
               { id: "leaderboard", label: "Ranks", Icon: Trophy },
               { id: "quests", label: "Quests", Icon: Target },
@@ -762,8 +795,8 @@ export function App() {
                     : "text-slate-500 border-2 border-transparent"
                 }`}
               >
-                <Icon className="h-5 w-5" />
-                <span className="text-[10px] font-extrabold mt-0.5 uppercase">
+                <Icon className="h-4 w-4" />
+                <span className="text-[9px] font-extrabold mt-0.5 uppercase">
                   {label}
                 </span>
               </button>
@@ -778,9 +811,14 @@ export function App() {
           <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
             <div className="p-5 border-b border-slate-100 flex items-start justify-between">
               <div>
-                <p className="text-xs font-extrabold uppercase text-green-600">
-                  {activeCourse.title} · {guidebookUnit.title} Guidebook
-                </p>
+                <div className="flex items-center gap-x-2">
+                  <p className="text-xs font-extrabold uppercase text-green-600">
+                    {activeCourse.title} · {guidebookUnit.title} Guidebook
+                  </p>
+                  <span className="inline-flex items-center gap-x-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-extrabold">
+                    CEFR {guidebookUnit.cefrLevel}
+                  </span>
+                </div>
                 <h2 className="text-xl font-extrabold text-neutral-800 mt-0.5">
                   Key Phrases &amp; Grammar
                 </h2>
@@ -794,6 +832,17 @@ export function App() {
               </button>
             </div>
             <div className="p-5 overflow-y-auto space-y-4">
+              <div className="rounded-2xl bg-indigo-50 border-2 border-indigo-200 p-3.5 flex gap-x-3">
+                <GraduationCap className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="text-[11px] font-extrabold uppercase text-indigo-700">
+                    Proficiency Outcome · CEFR {guidebookUnit.cefrLevel}
+                  </p>
+                  <p className="text-xs text-indigo-950 leading-relaxed">
+                    {guidebookUnit.cefrOutcome}
+                  </p>
+                </div>
+              </div>
               <div className="rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 flex gap-x-3">
                 <Lightbulb className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
                 <p className="text-sm text-amber-950 leading-relaxed">

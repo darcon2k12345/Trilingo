@@ -4,6 +4,8 @@ import { VocabEntry } from "@/lib/curriculum";
 export interface GuidebookData {
   unitTitle: string;
   unitDescription: string;
+  cefrLevel: string;
+  cefrOutcome: string;
   courseTitle: string;
   courseLocale: string;
   grammarTip: string;

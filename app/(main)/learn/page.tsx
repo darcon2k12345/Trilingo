@@ -68,6 +68,8 @@ const LearnPage = async () => {
               description={unit.description}
               title={unit.title}
               accentColor={unit.accentColor}
+              cefrLevel={unit.cefrLevel}
+              cefrOutcome={unit.cefrOutcome}
               grammarTip={unit.grammarTip}
               vocab={unit.vocab}
               courseTitle={userProgress.activeCourse!.title}

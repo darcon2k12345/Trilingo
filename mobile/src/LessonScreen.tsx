@@ -1,10 +1,13 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle,
   FastForward,
   Flame,
   Infinity as InfinityIcon,
+  Keyboard,
   Languages,
+  Mic,
+  MicOff,
   RotateCcw,
   ShieldAlert,
   Sparkles,
@@ -29,7 +32,13 @@ import {
   MAX_HEARTS,
 } from "../../constants";
 import { assetPath, MobileUserState } from "./storage";
-import { normalizeAnswer, playSfx, speakMobile } from "./speech";
+import {
+  normalizeAnswer,
+  playSfx,
+  scoreSpokenAnswer,
+  speakMobile,
+  startSpeechRecognition,
+} from "./speech";
 
 interface Props {
   course: Course;
@@ -119,11 +128,45 @@ export function LessonScreen({
   const [selectedTokens, setSelectedTokens] = useState<number[]>([]);
   const [typedValue, setTypedValue] = useState("");
   const [status, setStatus] = useState<"none" | "correct" | "wrong">("none");
+  const [listening, setListening] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
+  const [showSpeakFallback, setShowSpeakFallback] = useState(false);
+  const stopSttRef = useRef<(() => void) | null>(null);
 
   const challenge = queue[activeIndex];
   const totalChallenges = initialChallenges.length || 1;
   const percentage = Math.min(100, Math.round((completedCount / totalChallenges) * 100));
   const hasNonLatinScript = course.code !== "es";
+
+  useEffect(() => {
+    return () => {
+      stopSttRef.current?.();
+      stopSttRef.current = null;
+    };
+  }, [activeIndex]);
+
+  const toggleMic = () => {
+    if (status !== "none") return;
+    if (listening) {
+      stopSttRef.current?.();
+      stopSttRef.current = null;
+      setListening(false);
+      return;
+    }
+    setMicError(null);
+    setListening(true);
+    stopSttRef.current = startSpeechRecognition(course.locale, {
+      onTranscript: (text) => setTypedValue(text),
+      onError: (msg) => {
+        setMicError(msg);
+        setShowSpeakFallback(true);
+      },
+      onEnd: () => {
+        setListening(false);
+        stopSttRef.current = null;
+      },
+    });
+  };
 
   const correctSolution = useMemo(() => {
     if (!challenge) return null;
@@ -135,7 +178,7 @@ export function LessonScreen({
     if (challenge.type === "WORD_BANK") {
       return challenge.displayAnswer || challenge.correctTokens?.join(" ") || null;
     }
-    if (challenge.type === "TYPE") {
+    if (challenge.type === "TYPE" || challenge.type === "SPEAK") {
       return challenge.displayAnswer || challenge.acceptedAnswers?.[0] || null;
     }
     return null;
@@ -147,11 +190,18 @@ export function LessonScreen({
       return selectedOption !== undefined;
     }
     if (challenge.type === "WORD_BANK") return selectedTokens.length > 0;
-    if (challenge.type === "TYPE") return typedValue.trim().length > 0;
+    if (challenge.type === "TYPE" || challenge.type === "SPEAK") {
+      return typedValue.trim().length > 0;
+    }
     return false;
   }, [challenge, selectedOption, selectedTokens, typedValue]);
 
   const resetInputs = () => {
+    stopSttRef.current?.();
+    stopSttRef.current = null;
+    setListening(false);
+    setMicError(null);
+    setShowSpeakFallback(false);
     setStatus("none");
     setSelectedOption(undefined);
     setSelectedTokens([]);
@@ -191,6 +241,10 @@ export function LessonScreen({
       return (challenge.acceptedAnswers ?? []).some(
         (ans) => normalizeAnswer(ans) === normalized
       );
+    }
+    if (challenge.type === "SPEAK") {
+      const accepted = challenge.acceptedAnswers ?? [challenge.question];
+      return scoreSpokenAnswer(typedValue, accepted).passed;
     }
     return false;
   };
@@ -435,16 +489,22 @@ export function LessonScreen({
   }
 
   const badgeLabel =
-    challenge.type === "WORD_BANK"
-      ? "Build the sentence"
-      : challenge.type === "TYPE"
-        ? "Type the translation"
-        : challenge.type === "ASSIST"
-          ? "Listen & match"
-          : "Pick the match";
+    challenge.type === "SPEAK"
+      ? "Speak aloud"
+      : challenge.type === "WORD_BANK"
+        ? "Build the sentence"
+        : challenge.type === "TYPE"
+          ? "Type the translation"
+          : challenge.type === "ASSIST"
+            ? "Listen & match"
+            : "Pick the match";
 
   const promptTitle =
-    challenge.type === "ASSIST" ? "Select the correct meaning" : challenge.question;
+    challenge.type === "ASSIST"
+      ? "Select the correct meaning"
+      : challenge.type === "SPEAK"
+        ? "Speak this phrase out loud"
+        : challenge.question;
 
   return (
     <div className="fixed inset-0 z-50 bg-white flex flex-col safe-top safe-bottom">
@@ -780,6 +840,163 @@ export function LessonScreen({
                   </span>
                 )}
               </p>
+            </div>
+          )}
+
+          {/* SPEAK */}
+          {challenge.type === "SPEAK" && (
+            <div className="space-y-4">
+              <div className="rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm flex items-center gap-x-3">
+                <div className="flex items-center gap-x-1.5 shrink-0">
+                  <button
+                    type="button"
+                    aria-label="Listen"
+                    onClick={() =>
+                      speakMobile(
+                        challenge.speakText || challenge.question,
+                        course.locale,
+                        { audioSrc: challenge.speakAudioSrc, rate: 1 }
+                      )
+                    }
+                    className="h-10 w-10 rounded-xl bg-sky-500 text-white flex items-center justify-center active:scale-95"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Listen slowly"
+                    onClick={() =>
+                      speakMobile(
+                        challenge.speakText || challenge.question,
+                        course.locale,
+                        { rate: 0.65 }
+                      )
+                    }
+                    className="h-10 w-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center active:scale-95"
+                  >
+                    <Turtle className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="min-w-0">
+                  <p className="font-extrabold text-neutral-800 text-lg leading-snug">
+                    {challenge.speakText || challenge.question}
+                  </p>
+                  {showPronunciation && challenge.questionSubtext && (
+                    <p className="text-xs font-semibold text-sky-600 mt-0.5">
+                      {challenge.questionSubtext}
+                    </p>
+                  )}
+                  {challenge.hint && (
+                    <p className="text-xs font-semibold text-slate-500 mt-1">
+                      Meaning: &ldquo;{challenge.hint}&rdquo;
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={status !== "none"}
+                onClick={toggleMic}
+                className={`w-full py-4 px-5 rounded-2xl border-2 border-b-4 font-extrabold text-sm flex items-center justify-center gap-x-2.5 active:border-b-2 transition ${
+                  listening
+                    ? "bg-rose-500 border-rose-600 text-white animate-pulse"
+                    : "bg-sky-500 border-sky-600 text-white"
+                }`}
+              >
+                {listening ? (
+                  <>
+                    <MicOff className="h-5 w-5" />
+                    Listening... Tap to stop
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-5 w-5" />
+                    Tap to Speak ({course.locale})
+                  </>
+                )}
+              </button>
+
+              {typedValue.trim().length > 0 && (
+                <div
+                  className={`rounded-xl border-2 p-3 text-center ${
+                    status === "correct"
+                      ? "border-green-400 bg-green-50 text-green-700"
+                      : status === "wrong"
+                        ? "border-rose-400 bg-rose-50 text-rose-700"
+                        : "border-sky-200 bg-sky-50 text-neutral-800"
+                  }`}
+                >
+                  <p className="text-[10px] font-extrabold uppercase text-slate-500">
+                    Captured Speech
+                  </p>
+                  <p className="font-bold text-sm mt-0.5">&ldquo;{typedValue}&rdquo;</p>
+                  {status !== "none" && (
+                    <p className="text-xs font-extrabold mt-0.5">
+                      Match:{" "}
+                      {
+                        scoreSpokenAnswer(
+                          typedValue,
+                          challenge.acceptedAnswers ?? [challenge.question]
+                        ).score
+                      }
+                      %
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {micError && (
+                <p className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-center">
+                  {micError}
+                </p>
+              )}
+
+              <div className="flex items-center justify-center gap-x-4 text-xs">
+                <button
+                  type="button"
+                  disabled={status !== "none"}
+                  onClick={() => setShowSpeakFallback((v) => !v)}
+                  className="inline-flex items-center gap-x-1 font-bold text-slate-500"
+                >
+                  <Keyboard className="h-3.5 w-3.5" />
+                  {showSpeakFallback ? "Hide typing" : "Type instead"}
+                </button>
+                {!isHardTestOut && status === "none" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSuccess(challenge.id, 0);
+                      setCompletedCount((prev) =>
+                        Math.min(prev + 1, totalChallenges)
+                      );
+                      setActiveIndex((cur) => cur + 1);
+                      resetInputs();
+                    }}
+                    className="font-bold text-slate-400"
+                  >
+                    Skip speaking
+                  </button>
+                )}
+              </div>
+
+              {showSpeakFallback && (
+                <input
+                  type="text"
+                  value={typedValue}
+                  disabled={status !== "none"}
+                  autoComplete="off"
+                  placeholder="Type what you would say..."
+                  onChange={(e) => setTypedValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleCheck();
+                    }
+                  }}
+                  className="w-full rounded-2xl border-2 border-b-4 border-slate-200 px-4 py-3 text-sm font-bold bg-slate-50 focus:bg-white focus:outline-none focus:border-sky-400"
+                />
+              )}
             </div>
           )}
         </div>

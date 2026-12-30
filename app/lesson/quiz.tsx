@@ -17,7 +17,7 @@ import { HARD_TEST_OUT_BONUS_XP, HARD_TEST_OUT_STRIKES } from "@/constants";
 import { useHeartsModal } from "@/store/use-hearts-modal";
 import { usePracticeModal } from "@/store/use-practice-modal";
 import { NormalizedChallenge } from "@/db/queries";
-import { normalizeAnswer } from "@/lib/speech";
+import { normalizeAnswer, scoreSpokenAnswer } from "@/lib/speech";
 import { Button } from "@/components/ui/button";
 
 import { Header } from "./header";
@@ -125,7 +125,7 @@ export const Quiz = ({
     if (challenge.type === "WORD_BANK") {
       return challenge.displayAnswer || challenge.correctTokens?.join(" ") || null;
     }
-    if (challenge.type === "TYPE") {
+    if (challenge.type === "TYPE" || challenge.type === "SPEAK") {
       return challenge.displayAnswer || challenge.acceptedAnswers?.[0] || null;
     }
     return null;
@@ -139,7 +139,7 @@ export const Quiz = ({
     if (challenge.type === "WORD_BANK") {
       return selectedTokens.length > 0;
     }
-    if (challenge.type === "TYPE") {
+    if (challenge.type === "TYPE" || challenge.type === "SPEAK") {
       return typedValue.trim().length > 0;
     }
     return false;
@@ -172,6 +172,10 @@ export const Quiz = ({
       const normalized = normalizeAnswer(typedValue);
       const accepted = challenge.acceptedAnswers ?? [];
       return accepted.some((ans) => normalizeAnswer(ans) === normalized);
+    }
+    if (challenge.type === "SPEAK") {
+      const accepted = challenge.acceptedAnswers ?? [challenge.question];
+      return scoreSpokenAnswer(typedValue, accepted).passed;
     }
     return false;
   };
@@ -440,16 +444,33 @@ export const Quiz = ({
   const promptTitle =
     challenge.type === "ASSIST"
       ? "Select the correct meaning"
-      : challenge.question;
+      : challenge.type === "SPEAK"
+        ? "Speak this phrase out loud"
+        : challenge.question;
 
   const badgeLabel =
-    challenge.type === "WORD_BANK"
-      ? "Build the sentence"
-      : challenge.type === "TYPE"
-        ? "Type the translation"
-        : challenge.type === "ASSIST"
-          ? "Listen & match"
-          : "Pick the match";
+    challenge.type === "SPEAK"
+      ? "Speak aloud"
+      : challenge.type === "WORD_BANK"
+        ? "Build the sentence"
+        : challenge.type === "TYPE"
+          ? "Type the translation"
+          : challenge.type === "ASSIST"
+            ? "Listen & match"
+            : "Pick the match";
+
+  const onSkipSpeaking = () => {
+    if (isHardTestOut || !challenge) return;
+    startTransition(() => {
+      upsertChallengeProgress(challenge.id, 0)
+        .then(() => {
+          setCompletedCount((prev) => Math.min(prev + 1, totalLessonChallenges));
+          setActiveIndex((cur) => cur + 1);
+          resetInputs();
+        })
+        .catch(() => toast.error("Could not skip speaking exercise."));
+    });
+  };
 
   return (
     <>
@@ -520,8 +541,18 @@ export const Quiz = ({
                 onClearTokens={() => setSelectedTokens([])}
                 typedValue={typedValue}
                 onTypedChange={setTypedValue}
-                hint={isHardTestOut ? undefined : challenge.hint}
+                hint={
+                  isHardTestOut && challenge.type !== "SPEAK"
+                    ? undefined
+                    : challenge.hint
+                }
                 onSubmitEnter={onContinue}
+                speakTarget={challenge.speakText || challenge.question}
+                speakSubtext={challenge.questionSubtext}
+                speakAudioSrc={challenge.speakAudioSrc}
+                acceptedAnswers={challenge.acceptedAnswers}
+                onSkipSpeaking={onSkipSpeaking}
+                canSkipSpeaking={!isHardTestOut}
               />
             </div>
           </div>

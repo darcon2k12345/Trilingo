@@ -9,6 +9,8 @@ type Props = {
   title: string;
   description: string;
   accentColor: string;
+  cefrLevel: string;
+  cefrOutcome: string;
   grammarTip: string;
   vocab: VocabEntry[];
   courseTitle: string;
@@ -29,6 +31,8 @@ export const Unit = ({
   title,
   description,
   accentColor,
+  cefrLevel,
+  cefrOutcome,
   grammarTip,
   vocab,
   courseTitle,
@@ -47,6 +51,8 @@ export const Unit = ({
         title={title}
         description={description}
         accentColor={accentColor}
+        cefrLevel={cefrLevel}
+        cefrOutcome={cefrOutcome}
         grammarTip={grammarTip}
         vocab={vocab}
         courseTitle={courseTitle}
