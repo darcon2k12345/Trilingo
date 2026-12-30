@@ -1,19 +1,27 @@
 import {
+  getAvailableVoices,
+  getPreferredVoiceName,
   isSpeechRecognitionSupported,
   normalizeAnswer,
   scoreSpokenAnswer,
+  setPreferredVoiceName,
   speakText,
   startSpeechRecognition,
   stopSpeaking,
+  VoiceOptionInfo,
 } from "../../lib/speech";
 
 export {
+  getAvailableVoices,
+  getPreferredVoiceName,
   isSpeechRecognitionSupported,
   normalizeAnswer,
   scoreSpokenAnswer,
+  setPreferredVoiceName,
   startSpeechRecognition,
   stopSpeaking,
 };
+export type { VoiceOptionInfo };
 
 export function speakMobile(
   text: string,

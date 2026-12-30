@@ -3,11 +3,20 @@
 export interface AndroidTTSBridge {
   speak: (text: string, locale: string, rate: number, utteranceId?: string) => void;
   stop?: () => void;
+  getVoicesJson?: (locale: string) => string;
+  setPreferredVoice?: (locale: string, voiceName: string) => void;
 }
 
 export interface AndroidSTTBridge {
   startListening: (locale: string) => void;
   stopListening?: () => void;
+}
+
+export interface VoiceOptionInfo {
+  name: string;
+  lang: string;
+  label: string;
+  isNeural: boolean;
 }
 
 declare global {
@@ -30,10 +39,12 @@ export interface BreathChunk {
   rateFactor: number;
 }
 
+const VOICE_PREF_KEY = "trilingo_voice_prefs_v1";
 const activeTtsCallbacks = new Map<string, () => void>();
 let utteranceCounter = 0;
 let speechSessionId = 0;
 let activeTimerIds: number[] = [];
+let cachedBrowserVoices: SpeechSynthesisVoice[] = [];
 
 if (typeof window !== "undefined") {
   window.__trilingoTtsDone = (utteranceId: string) => {
@@ -43,6 +54,62 @@ if (typeof window !== "undefined") {
       cb();
     }
   };
+
+  // Preload browser SpeechSynthesis voices immediately so neural voices are ready on first click
+  if ("speechSynthesis" in window) {
+    const refreshVoices = () => {
+      try {
+        const list = window.speechSynthesis.getVoices();
+        if (list && list.length > 0) {
+          cachedBrowserVoices = list;
+        }
+      } catch {
+        // ignore
+      }
+    };
+    refreshVoices();
+    if (typeof window.speechSynthesis.addEventListener === "function") {
+      window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+    } else {
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+  }
+}
+
+function loadVoicePrefs(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(VOICE_PREF_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getPreferredVoiceName(locale: string): string | null {
+  const prefs = loadVoicePrefs();
+  return prefs[locale.toLowerCase()] ?? null;
+}
+
+export function setPreferredVoiceName(locale: string, voiceName: string) {
+  if (typeof window === "undefined") return;
+  const key = locale.toLowerCase();
+  const prefs = loadVoicePrefs();
+  if (!voiceName) {
+    delete prefs[key];
+  } else {
+    prefs[key] = voiceName;
+  }
+  try {
+    window.localStorage.setItem(VOICE_PREF_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+  try {
+    window.AndroidTTS?.setPreferredVoice?.(locale, voiceName);
+  } catch {
+    // ignore
+  }
 }
 
 function clearPendingTimers() {
@@ -54,54 +121,76 @@ function clearPendingTimers() {
 }
 
 /**
- * Splits text into natural human breath-paced phrases so TTS breathes at
- * sentence boundaries, commas, colons, dashes, and long clauses instead of
- * speaking in one robotic monotonic stream.
+ * Splits text into fluid, humanlike breath-paced phrases.
+ * Unlike choppy word/comma chopping (which breaks neural TTS prosody and sounds
+ * robotic), short phrases (< 62 chars) stay intact so the neural voice delivers
+ * smooth natural melody; true breath pauses happen at sentence boundaries and
+ * genuinely long multi-clause sentences.
  */
 export function splitIntoBreathPhrases(text: string): BreathChunk[] {
-  const cleaned = text.trim();
+  const cleaned = text.trim().replace(/\s+/g, " ");
   if (!cleaned) return [];
 
-  // Split on sentence endings, commas, semicolons, colons, em-dashes, and CJK punctuation
-  const rawSegments = cleaned
-    .split(/(?<=[.!?。！？,;:—、，])\s+/)
-    .flatMap((seg) =>
-      // Also split CJK punctuation without trailing ASCII space
-      seg.split(/(?<=[。！？、，])/)
-    )
+  // Split at sentence endings first (.!?。！？)
+  const rawSentences = cleaned
+    .split(/(?<=[.!?。！？])\s+|(?<=[。！？])/)
     .map((s) => s.trim())
     .filter(Boolean);
 
-  // Sub-split very long clauses on natural conjunctions for a subtle mid-sentence breath
+  // Only sub-split a sentence at commas/semicolons/dashes if it is genuinely long (> 68 chars)
   const refined: string[] = [];
-  for (const seg of rawSegments) {
-    if (seg.length > 52) {
-      const parts = seg.split(/\s+(?=(?:y|pero|porque|mientras|cuando|и|но|или|потому)\s+)/i);
-      if (parts.length > 1) {
-        refined.push(...parts.map((p) => p.trim()).filter(Boolean));
+  for (const sentence of rawSentences) {
+    if (sentence.length > 68) {
+      const clauses = sentence
+        .split(/(?<=[,;:—–、，])\s+|(?<=[、，])/)
+        .map((c) => c.trim())
+        .filter(Boolean);
+      if (clauses.length > 1) {
+        // Merge tiny leading/trailing fragments (< 14 chars) so prosody stays smooth
+        for (const clause of clauses) {
+          if (refined.length > 0 && clause.length < 14) {
+            refined[refined.length - 1] = `${refined[refined.length - 1]} ${clause}`;
+          } else {
+            refined.push(clause);
+          }
+        }
         continue;
       }
     }
-    refined.push(seg);
+    refined.push(sentence);
   }
 
   return refined.map((chunk, idx) => {
     const isLast = idx === refined.length - 1;
-    const endsQuestion = /[?？]$/.test(chunk);
+    const endsQuestion = /[?？]$/.test(chunk) || chunk.startsWith("¿");
+    const endsExclamation = /[!！]$/.test(chunk) || chunk.startsWith("¡");
     const endsSentence = /[.!?。！？]$/.test(chunk);
-    const endsClause = /[,;:—、，]$/.test(chunk);
+    const endsClause = /[,;:—–、，]$/.test(chunk);
 
     const pauseAfterMs = isLast
       ? 0
       : endsSentence
-        ? 540 // Full natural breath between sentences
+        ? 490 // Natural human breath between sentences
         : endsClause
-          ? 270 // Light breath pause at comma / clause
-          : 180; // Subtle phrasing breath on conjunction split
+          ? 240 // Soft breath on a long clause
+          : 190;
 
-    // Subtle organic prosody variation so consecutive phrases sound conversational
-    const pitchFactor = endsQuestion ? 1.04 : idx % 2 === 0 ? 1.0 : 0.98;
-    const rateFactor = endsQuestion ? 0.97 : 0.96 + ((idx % 3) * 0.02);
+    // Warm, conversational intonation contour (subtle enough to sound natural, never cartoonish)
+    const pitchFactor = endsQuestion
+      ? 1.04
+      : endsExclamation
+        ? 1.02
+        : idx % 2 === 0
+          ? 1.01
+          : 0.99;
+
+    const rateFactor = endsQuestion
+      ? 0.96
+      : endsExclamation
+        ? 0.99
+        : idx % 2 === 0
+          ? 0.96
+          : 0.94;
 
     return {
       text: chunk,
@@ -112,22 +201,29 @@ export function splitIntoBreathPhrases(text: string): BreathChunk[] {
   });
 }
 
-/**
- * Ranks available browser SpeechSynthesis voices to strongly prefer authentic
- * regional neural voices (e.g. Venezuelan/Colombian/LatAm for es-VE instead of
- * Castilian Spain, plus Neural/Natural/Google/Enhanced voices for JA/ZH/RU).
- */
-export function selectBestVoice(
-  voices: SpeechSynthesisVoice[],
-  locale: string
-): SpeechSynthesisVoice | undefined {
-  if (!voices.length) return undefined;
-
+function scoreBrowserVoice(voice: SpeechSynthesisVoice, locale: string): number {
   const target = locale.toLowerCase();
   const baseLang = target.split("-")[0];
+  const vLang = voice.lang.toLowerCase().replace("_", "-");
+  const vName = voice.name.toLowerCase();
+
+  if (!vLang.startsWith(baseLang)) return -9999;
 
   const regionalPreference: Record<string, string[]> = {
-    "es-ve": ["es-ve", "es-co", "es-419", "es-us", "es-mx", "es-ar", "es-pe", "es-cl"],
+    "es-ve": [
+      "es-ve",
+      "es-co",
+      "es-419",
+      "es-us",
+      "es-mx",
+      "es-pr",
+      "es-do",
+      "es-pa",
+      "es-pe",
+      "es-ec",
+      "es-ar",
+      "es-cl",
+    ],
     "ja-jp": ["ja-jp", "ja"],
     "zh-cn": ["zh-cn", "zh-hans", "zh-sg", "zh"],
     "ru-ru": ["ru-ru", "ru"],
@@ -135,59 +231,105 @@ export function selectBestVoice(
 
   const preferredRegions = regionalPreference[target] ?? [target, baseLang];
 
-  const qualityKeywords = [
+  // Quality & neural naturalness come FIRST so a warm neural Latin American voice
+  // always beats a robotic legacy/compact synthesizer.
+  let score = 20;
+
+  const highNaturalKeywords = [
+    "online (natural)",
     "natural",
     "neural",
-    "paola",
-    "sebastian",
+    "wavenet",
+    "paola", // Microsoft Spanish (Venezuela) Neural
+    "sebastian", // Microsoft Spanish (Venezuela) Neural
     "sebastián",
-    "salome",
+    "salome", // Microsoft Spanish (Colombia) Neural
     "salomé",
-    "gonzalo",
+    "gonzalo", // Microsoft Spanish (Colombia) Neural
+    "dalia", // Microsoft Spanish (Mexico) Neural
+    "paloma", // Microsoft Spanish (US) Neural
+    "alonso",
+    "paulina", // Apple Enhanced LatAm Spanish
+    "jimena", // Apple Colombian Spanish
+    "soledad", // Apple Colombian Spanish
+    "angelica",
+    "angélica",
     "nanami",
     "keita",
     "xiaoxiao",
     "yunxi",
     "svetlana",
     "dmitry",
-    "google",
     "enhanced",
     "premium",
-    "wavenet",
+    "google",
   ];
 
+  const roboticKeywords = [
+    "espeak",
+    "pico",
+    "svox",
+    "compact",
+    "festival",
+    "mbrola",
+    "flite",
+    "speech dispatcher",
+    "rhvoice",
+    "robot",
+    "eloquence",
+  ];
+
+  for (const kw of highNaturalKeywords) {
+    if (vName.includes(kw)) {
+      score += 65;
+    }
+  }
+  for (const kw of roboticKeywords) {
+    if (vName.includes(kw)) {
+      score -= 140;
+    }
+  }
+
+  // Cloud / remote neural voices (Chrome Google TTS / Edge Online Natural) sound markedly warmer
+  if (!voice.localService) {
+    score += 45;
+  }
+
+  const regionIdx = preferredRegions.findIndex(
+    (r) => vLang === r || vLang.startsWith(r + "-")
+  );
+  if (regionIdx !== -1) {
+    score += 95 - regionIdx * 6;
+  } else if (target === "es-ve" && vLang === "es-es") {
+    // Strongly avoid Castilian Spain accent for Venezuelan Spanish when LatAm voices exist
+    score -= 95;
+  }
+
+  return score;
+}
+
+/**
+ * Ranks available browser SpeechSynthesis voices to strongly prefer warm,
+ * humanlike neural regional voices (especially Venezuelan/Colombian/LatAm
+ * neural voices for es-VE).
+ */
+export function selectBestVoice(
+  voices: SpeechSynthesisVoice[],
+  locale: string
+): SpeechSynthesisVoice | undefined {
+  if (!voices.length) return undefined;
+
+  const preferredName = getPreferredVoiceName(locale);
+  if (preferredName) {
+    const exact = voices.find((v) => v.name === preferredName);
+    if (exact) return exact;
+  }
+
   let bestVoice: SpeechSynthesisVoice | undefined;
-  let bestScore = -1;
+  let bestScore = -9000;
 
   for (const voice of voices) {
-    const vLang = voice.lang.toLowerCase().replace("_", "-");
-    const vName = voice.name.toLowerCase();
-
-    if (!vLang.startsWith(baseLang)) continue;
-
-    let score = 10;
-
-    const regionIdx = preferredRegions.findIndex(
-      (r) => vLang === r || vLang.startsWith(r + "-")
-    );
-    if (regionIdx !== -1) {
-      score += 100 - regionIdx * 10;
-    } else if (target === "es-ve" && vLang === "es-es") {
-      // Deprioritize Castilian Spain for Venezuelan Spanish when LatAm voices exist
-      score -= 40;
-    }
-
-    for (const kw of qualityKeywords) {
-      if (vName.includes(kw)) {
-        score += 25;
-      }
-    }
-
-    // Prefer remote/cloud neural voices when available
-    if (!voice.localService) {
-      score += 12;
-    }
-
+    const score = scoreBrowserVoice(voice, locale);
     if (score > bestScore) {
       bestScore = score;
       bestVoice = voice;
@@ -195,6 +337,46 @@ export function selectBestVoice(
   }
 
   return bestVoice;
+}
+
+/**
+ * Returns ranked available voices for the given locale on either Android or Web,
+ * allowing learners to preview and switch voices if they prefer another accent/timbre.
+ */
+export function getAvailableVoices(locale: string): VoiceOptionInfo[] {
+  if (typeof window === "undefined") return [];
+
+  if (window.AndroidTTS && typeof window.AndroidTTS.getVoicesJson === "function") {
+    try {
+      const json = window.AndroidTTS.getVoicesJson(locale);
+      const parsed = JSON.parse(json) as VoiceOptionInfo[];
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      // Fall through
+    }
+  }
+
+  if ("speechSynthesis" in window) {
+    const live = window.speechSynthesis.getVoices();
+    const list = live.length > 0 ? live : cachedBrowserVoices;
+    const baseLang = locale.toLowerCase().split("-")[0];
+    return list
+      .filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(baseLang))
+      .map((v) => {
+        const sc = scoreBrowserVoice(v, locale);
+        return {
+          name: v.name,
+          lang: v.lang,
+          label: `${v.name} (${v.lang})`,
+          isNeural: !v.localService || /natural|neural|wavenet|enhanced|google|paola|salom|dalia|paulina/i.test(v.name),
+          _score: sc,
+        };
+      })
+      .sort((a, b) => b._score - a._score)
+      .map(({ _score: _unused, ...info }) => info);
+  }
+
+  return [];
 }
 
 /**
@@ -220,8 +402,8 @@ export function stopSpeaking() {
 }
 
 /**
- * Pronounces target-language text with authentic regional accent selection and
- * natural human breath pauses between clauses and sentences.
+ * Pronounces target-language text with authentic humanlike regional voices and
+ * natural breath pauses between sentences.
  */
 export function speakText(
   text: string,
@@ -230,10 +412,10 @@ export function speakText(
 ) {
   if (typeof window === "undefined") return;
 
-  const rate = options?.rate ?? 0.96;
+  const rate = options?.rate ?? 0.95;
   const onEnd = options?.onEnd;
 
-  // Prefer bundled studio audio clips when playing at normal speed
+  // Prefer explicit studio audio clips when provided at normal speed
   if (options?.audioSrc && rate >= 0.9) {
     try {
       const audio = new Audio(options.audioSrc);
@@ -265,17 +447,21 @@ function speakWithBreathPauses(
   const mySession = speechSessionId;
   clearPendingTimers();
 
-  // 1. Native Android TextToSpeech bridge (Android handles breath pauses via playSilentUtterance)
+  // 1. Native Android TextToSpeech bridge (sequential per-sentence expressive prosody + breath pauses)
   if (window.AndroidTTS && typeof window.AndroidTTS.speak === "function") {
     try {
+      const pref = getPreferredVoiceName(locale);
+      if (pref && typeof window.AndroidTTS.setPreferredVoice === "function") {
+        window.AndroidTTS.setPreferredVoice(locale, pref);
+      }
       const uid = `utt-${++utteranceCounter}`;
       if (onEnd) {
         activeTtsCallbacks.set(uid, () => {
           if (speechSessionId === mySession) onEnd();
         });
         const estimatedMs = Math.max(
-          3000,
-          Math.min(18000, (text.length * 165) / Math.max(rate, 0.5))
+          3500,
+          Math.min(20000, (text.length * 175) / Math.max(rate, 0.5))
         );
         const tid = window.setTimeout(() => {
           const cb = activeTtsCallbacks.get(uid);
@@ -293,7 +479,7 @@ function speakWithBreathPauses(
     }
   }
 
-  // 2. Browser Web Speech API with multi-chunk breath pauses & regional neural voice ranking
+  // 2. Browser Web Speech API with warm neural voice selection & fluid breath pauses
   if ("speechSynthesis" in window) {
     try {
       window.speechSynthesis.cancel();
@@ -303,7 +489,8 @@ function speakWithBreathPauses(
         return;
       }
 
-      const voices = window.speechSynthesis.getVoices();
+      const liveVoices = window.speechSynthesis.getVoices();
+      const voices = liveVoices.length > 0 ? liveVoices : cachedBrowserVoices;
       const chosenVoice = selectBestVoice(voices, locale);
 
       const speakChunkAt = (idx: number) => {
@@ -315,8 +502,11 @@ function speakWithBreathPauses(
 
         const chunk = chunks[idx];
         const utterance = new SpeechSynthesisUtterance(chunk.text);
-        utterance.lang = chosenVoice?.lang || locale;
-        utterance.rate = Math.max(0.55, Math.min(1.25, rate * chunk.rateFactor));
+        // For es-VE without a dedicated es-VE voice, use chosen LatAm voice lang or es-US/es-CO
+        utterance.lang =
+          chosenVoice?.lang ||
+          (locale.toLowerCase() === "es-ve" ? "es-CO" : locale);
+        utterance.rate = Math.max(0.55, Math.min(1.2, rate * chunk.rateFactor));
         utterance.pitch = chunk.pitchFactor;
         if (chosenVoice) {
           utterance.voice = chosenVoice;

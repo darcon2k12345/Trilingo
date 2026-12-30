@@ -7,9 +7,9 @@ import {
   Crown,
   FastForward,
   Flame,
-  Globe,
   GraduationCap,
   Infinity as InfinityIcon,
+  Languages,
   Layers,
   Lightbulb,
   NotebookText,
@@ -43,8 +43,9 @@ import { speakMobile } from "./speech";
 import { LessonScreen } from "./LessonScreen";
 import { StoriesView } from "./StoriesView";
 import { FlashcardsModal } from "./FlashcardsModal";
+import { AlphabetView } from "./AlphabetView";
 
-type Tab = "learn" | "stories" | "courses" | "leaderboard" | "quests" | "shop";
+type Tab = "learn" | "stories" | "alphabet" | "courses" | "leaderboard" | "quests" | "shop";
 
 const BANNER_BG: Record<string, string> = {
   "bg-green-500": "bg-green-500",
@@ -480,6 +481,9 @@ export function App() {
             />
           )}
 
+          {/* ALPHABET TAB */}
+          {tab === "alphabet" && <AlphabetView activeCourseId={activeCourse.id} />}
+
           {/* COURSES TAB */}
           {tab === "courses" && (
             <div className="space-y-4">
@@ -797,7 +801,7 @@ export function App() {
             [
               { id: "learn", label: "Learn", Icon: BookOpen },
               { id: "stories", label: "Stories", Icon: BookText },
-              { id: "courses", label: "Courses", Icon: Globe },
+              { id: "alphabet", label: "Alphabet", Icon: Languages },
               { id: "leaderboard", label: "Ranks", Icon: Trophy },
               { id: "quests", label: "Quests", Icon: Target },
               { id: "shop", label: "Shop", Icon: ShoppingBag },

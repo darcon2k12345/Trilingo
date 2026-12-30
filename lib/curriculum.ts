@@ -313,8 +313,8 @@ const venezuelanSpanishCourse: Course = {
         { term: "A la orden", meaning: "You're welcome / At your service" },
         { term: "el pana", meaning: "close friend / buddy" },
         { term: "el chamo / la chama", meaning: "guy / girl (young person)" },
-        { term: "el hombre", meaning: "the man", audioSrc: "/es_man.mp3" },
-        { term: "la mujer", meaning: "the woman", audioSrc: "/es_woman.mp3" },
+        { term: "el hombre", meaning: "the man" },
+        { term: "la mujer", meaning: "the woman" },
       ],
       lessons: [
         {
@@ -388,14 +388,14 @@ const venezuelanSpanishCourse: Course = {
           order: 2,
           challenges: [
             makeSelect(1002, 1, 'Which one means "close friend / buddy"?', [
-              { text: "el pana", correct: true, imageSrc: "/robot.svg", audioSrc: "/es_robot.mp3" },
-              { text: "el hombre", correct: false, imageSrc: "/man.svg", audioSrc: "/es_man.mp3" },
-              { text: "la mujer", correct: false, imageSrc: "/woman.svg", audioSrc: "/es_woman.mp3" },
+              { text: "el pana", correct: true, imageSrc: "/robot.svg" },
+              { text: "el hombre", correct: false, imageSrc: "/man.svg" },
+              { text: "la mujer", correct: false, imageSrc: "/woman.svg" },
             ]),
             makeSelect(1002, 2, 'In Venezuela, which word means "the young woman / girl"?', [
-              { text: "el chamo", correct: false, imageSrc: "/boy.svg", audioSrc: "/es_boy.mp3" },
-              { text: "la chama", correct: true, imageSrc: "/girl.svg", audioSrc: "/es_girl.mp3" },
-              { text: "el hombre", correct: false, imageSrc: "/man.svg", audioSrc: "/es_man.mp3" },
+              { text: "el chamo", correct: false, imageSrc: "/boy.svg" },
+              { text: "la chama", correct: true, imageSrc: "/girl.svg" },
+              { text: "el hombre", correct: false, imageSrc: "/man.svg" },
             ]),
             makeAssist(
               1002,
@@ -409,9 +409,9 @@ const venezuelanSpanishCourse: Course = {
               { speakText: "el chamo" }
             ),
             makeSelect(1002, 4, 'Which one is "the woman"?', [
-              { text: "la mujer", correct: true, imageSrc: "/woman.svg", audioSrc: "/es_woman.mp3" },
-              { text: "el niño", correct: false, imageSrc: "/boy.svg", audioSrc: "/es_boy.mp3" },
-              { text: "el zombie", correct: false, imageSrc: "/zombie.svg", audioSrc: "/es_zombie.mp3" },
+              { text: "la mujer", correct: true, imageSrc: "/woman.svg" },
+              { text: "el niño", correct: false, imageSrc: "/boy.svg" },
+              { text: "el zombie", correct: false, imageSrc: "/zombie.svg" },
             ]),
             makeType(
               1002,

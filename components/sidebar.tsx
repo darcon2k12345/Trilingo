@@ -21,18 +21,32 @@ export const Sidebar = async ({ className }: Props) => {
         className
       )}
     >
-      <Link href="/learn">
-        <div className="pt-8 pl-4 pb-7 flex items-center gap-x-3">
+      <div className="pt-8 pl-4 pr-2 pb-7 flex items-center justify-between gap-x-2">
+        <Link href="/learn" className="flex items-center gap-x-3">
           <Image src="/mascot.svg" height={40} width={40} alt="Trilingo Mascot" />
           <h1 className="text-2xl font-extrabold text-green-600 tracking-wide">
             Trilingo
           </h1>
-        </div>
-      </Link>
+        </Link>
+        <Link
+          href="/courses"
+          title={`Switch language (${userProgress.activeCourse?.title || "Courses"})`}
+          aria-label="Switch language"
+          className="p-1.5 rounded-xl border-2 border-slate-200 hover:bg-slate-50 transition shrink-0"
+        >
+          <Image
+            src={userProgress.activeCourse?.imageSrc || "/ve.svg"}
+            height={18}
+            width={24}
+            alt={userProgress.activeCourse?.title || "Language"}
+            className="rounded-[2px] border object-cover"
+          />
+        </Link>
+      </div>
       <div className="flex flex-col gap-y-2 flex-1">
         <SidebarItem label="Learn" href="/learn" iconSrc="/learn.svg" />
         <SidebarItem label="Stories" href="/stories" iconSrc="/quests.svg" />
-        <SidebarItem label="Courses" href="/courses" iconSrc={userProgress.activeCourse?.imageSrc || "/ve.svg"} />
+        <SidebarItem label="Alphabet" href="/alphabet" iconSrc="/learn.svg" />
         <SidebarItem
           label="Leaderboard"
           href="/leaderboard"

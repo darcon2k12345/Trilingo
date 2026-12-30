@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   BookText,
-  Globe,
+  Languages,
   ShoppingBag,
   Target,
   Trophy,
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { href: "/learn", label: "Learn", Icon: BookOpen },
   { href: "/stories", label: "Stories", Icon: BookText },
-  { href: "/courses", label: "Courses", Icon: Globe },
+  { href: "/alphabet", label: "Alphabet", Icon: Languages },
   { href: "/leaderboard", label: "Ranks", Icon: Trophy },
   { href: "/quests", label: "Quests", Icon: Target },
   { href: "/shop", label: "Shop", Icon: ShoppingBag },
