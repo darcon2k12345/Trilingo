@@ -11,43 +11,38 @@ type Props = {
 
 export const Quests = ({ points }: Props) => {
   return (
-    <div className="border-2 rounded-xl p-4 space-y-4">
-      <div className="flex items-center justify-between w-full space-y-2">
-        <h3 className="font-bold text-lg">
-          Quests
-        </h3>
+    <div className="border-2 rounded-2xl p-4 space-y-4 bg-white">
+      <div className="flex items-center justify-between w-full">
+        <h3 className="font-extrabold text-lg text-neutral-800">Quests</h3>
         <Link href="/quests">
-          <Button
-            size="sm"
-            variant="primaryOutline"
-          >
+          <Button size="sm" variant="primaryOutline">
             View all
           </Button>
         </Link>
       </div>
       <ul className="w-full space-y-4">
-        {quests.map((quest) => {
-          const progress = (points / quest.value) * 100;
+        {quests.slice(0, 4).map((quest) => {
+          const progress = Math.min(100, Math.round((points / quest.value) * 100));
 
           return (
-            <div
-              className="flex items-center w-full pb-4 gap-x-3"
+            <li
+              className="flex items-center w-full gap-x-3"
               key={quest.title}
             >
-              <Image
-                src="/points.svg"
-                alt="Points"
-                width={40}
-                height={40}
-              />
-              <div className="flex flex-col gap-y-2 w-full">
-                <p className="text-neutral-700 text-sm font-bold">
-                  {quest.title}
-                </p>
+              <Image src="/points.svg" alt="Points" width={36} height={36} />
+              <div className="flex flex-col gap-y-1.5 w-full">
+                <div className="flex items-center justify-between">
+                  <p className="text-neutral-700 text-sm font-bold">
+                    {quest.title}
+                  </p>
+                  <span className="text-xs font-bold text-slate-400">
+                    {Math.min(points, quest.value)}/{quest.value}
+                  </span>
+                </div>
                 <Progress value={progress} className="h-2" />
               </div>
-            </div>
-          )
+            </li>
+          );
         })}
       </ul>
     </div>

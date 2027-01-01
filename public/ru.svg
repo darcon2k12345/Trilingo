@@ -1,0 +1,12 @@
+<svg width="32" height="24" viewBox="0 0 32 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g clip-path="url(#clip_ru)">
+    <rect width="32" height="8" fill="#F7FCFF"/>
+    <rect y="8" width="32" height="8" fill="#1C57A5"/>
+    <rect y="16" width="32" height="8" fill="#D52B1E"/>
+  </g>
+  <defs>
+    <clipPath id="clip_ru">
+      <rect width="32" height="24" fill="white"/>
+    </clipPath>
+  </defs>
+</svg>
