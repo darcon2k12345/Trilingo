@@ -2,9 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 
-import { HARD_TEST_OUT_BONUS_XP, MAX_HEARTS, XP_PER_CHALLENGE } from "@/constants";
+import {
+  ACE_FLAWLESS_EXTRA_XP,
+  ACE_LESSON_BONUS_XP,
+  HARD_TEST_OUT_BONUS_XP,
+  MAX_HEARTS,
+  XP_PER_CHALLENGE,
+} from "@/constants";
 import { getSessionUserId } from "@/lib/auth";
-import { findChallengeById, findUnitById } from "@/lib/curriculum";
+import { findChallengeById, findLessonById, findUnitById } from "@/lib/curriculum";
 import { ensureStoredUser, todayDateString, updateStoredUser } from "@/lib/local-store";
 
 export const upsertChallengeProgress = async (
@@ -136,4 +142,62 @@ export const completeUnitTestOut = async (unitId: number) => {
   revalidatePath("/leaderboard");
 
   return { ok: true as const, bonusXp: HARD_TEST_OUT_BONUS_XP };
+};
+
+export const completeAceLesson = async (lessonId: number, mistakes = 0) => {
+  const userId = getSessionUserId();
+  ensureStoredUser(userId);
+
+  const found = findLessonById(lessonId);
+  if (!found) {
+    throw new Error("Lesson not found");
+  }
+
+  const { course, lesson } = found;
+  const today = todayDateString();
+  const isFlawless = mistakes === 0;
+  const bonusXp =
+    ACE_LESSON_BONUS_XP + (isFlawless ? ACE_FLAWLESS_EXTRA_XP : 0);
+
+  updateStoredUser(userId, (u) => {
+    const completedSet = new Set(u.completedChallengeIds);
+    const wasComplete =
+      lesson.challenges.length > 0 &&
+      lesson.challenges.every((ch) => completedSet.has(ch.id));
+    for (const ch of lesson.challenges) {
+      completedSet.add(ch.id);
+    }
+
+    const acedSet = new Set(u.acedLessonIds ?? []);
+    acedSet.add(lesson.id);
+
+    const nextStreak =
+      u.lastActiveDate === today ? Math.max(1, u.streak) : u.streak + 1;
+    const prevHistory = u.dailyXpHistory ?? {};
+    const nextHistory = {
+      ...prevHistory,
+      [today]: (prevHistory[today] ?? 0) + bonusXp,
+    };
+
+    return {
+      ...u,
+      activeCourseId: course.id,
+      completedChallengeIds: Array.from(completedSet),
+      acedLessonIds: Array.from(acedSet),
+      points: u.points + bonusXp,
+      dailyXpHistory: nextHistory,
+      streak: nextStreak,
+      lastActiveDate: today,
+      lessonsCompleted: wasComplete ? u.lessonsCompleted : u.lessonsCompleted + 1,
+    };
+  });
+
+  revalidatePath("/learn");
+  revalidatePath("/lesson");
+  revalidatePath(`/lesson/${lesson.id}`);
+  revalidatePath("/courses");
+  revalidatePath("/quests");
+  revalidatePath("/leaderboard");
+
+  return { ok: true as const, bonusXp, isFlawless };
 };

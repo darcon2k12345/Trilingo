@@ -13,7 +13,7 @@ import {
   getUserSubscription,
 } from "@/db/queries";
 
-import { Unit } from "./unit";
+import { LearnPath } from "./learn-path";
 import { Header } from "./header";
 
 export const dynamic = "force-dynamic";
@@ -60,27 +60,14 @@ const LearnPage = async () => {
         <Header
           title={`${userProgress.activeCourse.title} (${userProgress.activeCourse.nativeTitle})`}
         />
-        {units.map((unit) => (
-          <div key={unit.id} className="mb-10">
-            <Unit
-              id={unit.id}
-              order={unit.order}
-              description={unit.description}
-              title={unit.title}
-              accentColor={unit.accentColor}
-              cefrLevel={unit.cefrLevel}
-              cefrOutcome={unit.cefrOutcome}
-              grammarTip={unit.grammarTip}
-              vocab={unit.vocab}
-              courseTitle={userProgress.activeCourse!.title}
-              courseCode={userProgress.activeCourse!.code}
-              courseLocale={userProgress.activeCourse!.locale}
-              lessons={unit.lessons}
-              activeLesson={courseProgress.activeLesson}
-              activeLessonPercentage={lessonPercentage}
-            />
-          </div>
-        ))}
+        <LearnPath
+          units={units}
+          courseTitle={userProgress.activeCourse.title}
+          courseCode={userProgress.activeCourse.code}
+          courseLocale={userProgress.activeCourse.locale}
+          activeLesson={courseProgress.activeLesson}
+          activeLessonPercentage={lessonPercentage}
+        />
       </FeedWrapper>
     </div>
   );

@@ -18,6 +18,7 @@ type Props = {
   courseLocale: string;
   lessons: (Lesson & {
     completed: boolean;
+    aced: boolean;
   })[];
   activeLesson:
     | (Lesson & {
@@ -25,6 +26,7 @@ type Props = {
       })
     | undefined;
   activeLessonPercentage: number;
+  aceMode?: boolean;
 };
 
 export const Unit = ({
@@ -42,6 +44,7 @@ export const Unit = ({
   lessons,
   activeLesson,
   activeLessonPercentage,
+  aceMode = false,
 }: Props) => {
   const unitCompleted =
     lessons.length > 0 && lessons.every((lesson) => lesson.completed);
@@ -76,6 +79,8 @@ export const Unit = ({
               totalCount={lessons.length - 1}
               current={isCurrent}
               locked={isLocked}
+              aced={lesson.aced}
+              aceMode={aceMode}
               percentage={activeLessonPercentage}
             />
           );

@@ -6,14 +6,29 @@ import Confetti from "react-confetti";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { useAudio, useWindowSize, useMount } from "react-use";
-import { FastForward, ShieldAlert, Sparkles, Target, Trophy } from "lucide-react";
+import {
+  Crown,
+  FastForward,
+  ShieldAlert,
+  Sparkles,
+  Target,
+  Trophy,
+  Zap,
+} from "lucide-react";
 
 import { reduceHearts } from "@/actions/user-progress";
 import {
+  completeAceLesson,
   completeUnitTestOut,
   upsertChallengeProgress,
 } from "@/actions/challenge-progress";
-import { HARD_TEST_OUT_BONUS_XP, HARD_TEST_OUT_STRIKES } from "@/constants";
+import {
+  ACE_FLAWLESS_EXTRA_XP,
+  ACE_LESSON_BONUS_XP,
+  ACE_MODE_STRIKES,
+  HARD_TEST_OUT_BONUS_XP,
+  HARD_TEST_OUT_STRIKES,
+} from "@/constants";
 import { useHeartsModal } from "@/store/use-hearts-modal";
 import { usePracticeModal } from "@/store/use-practice-modal";
 import { NormalizedChallenge } from "@/db/queries";
@@ -27,7 +42,7 @@ import { ResultCard } from "./result-card";
 import { QuestionBubble } from "./question-bubble";
 
 type Props = {
-  mode?: "standard" | "hard-test-out";
+  mode?: "standard" | "hard-test-out" | "ace";
   unitId?: number;
   unitTitle?: string;
   initialPercentage: number;
@@ -54,12 +69,15 @@ export const Quiz = ({
   lessonTitle,
 }: Props) => {
   const isHardTestOut = mode === "hard-test-out";
+  const isAceMode = mode === "ace";
+  const isStrictMode = isHardTestOut || isAceMode;
+  const maxStrikes = isAceMode ? ACE_MODE_STRIKES : HARD_TEST_OUT_STRIKES;
 
   const { open: openHeartsModal } = useHeartsModal();
   const { open: openPracticeModal } = usePracticeModal();
 
   useMount(() => {
-    if (!isHardTestOut && initialPercentage === 100) {
+    if (!isStrictMode && initialPercentage === 100) {
       openPracticeModal();
     }
   });
@@ -78,12 +96,16 @@ export const Quiz = ({
   const [completedLessonTitle] = useState(lessonTitle);
   const [frozenUnitTitle] = useState(unitTitle ?? "Module");
   const [hearts, setHearts] = useState(initialHearts);
-  const [strikesLeft, setStrikesLeft] = useState(HARD_TEST_OUT_STRIKES);
-  const [testOutFailed, setTestOutFailed] = useState(false);
-  const [testOutSaved, setTestOutSaved] = useState(false);
+  const [strikesLeft, setStrikesLeft] = useState(maxStrikes);
+  const [mistakes, setMistakes] = useState(0);
+  const [strictFailed, setStrictFailed] = useState(false);
+  const [strictSaved, setStrictSaved] = useState(false);
+  const [aceBonusEarned, setAceBonusEarned] = useState(
+    ACE_LESSON_BONUS_XP + ACE_FLAWLESS_EXTRA_XP
+  );
 
   const [queue, setQueue] = useState<NormalizedChallenge[]>(() => {
-    if (isHardTestOut || initialPercentage === 100) {
+    if (isStrictMode || initialPercentage === 100) {
       return initialLessonChallenges;
     }
     const remaining = initialLessonChallenges.filter((ch) => !ch.completed);
@@ -92,7 +114,7 @@ export const Quiz = ({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [completedCount, setCompletedCount] = useState(() =>
-    isHardTestOut || initialPercentage === 100
+    isStrictMode || initialPercentage === 100
       ? 0
       : initialLessonChallenges.filter((ch) => ch.completed).length
   );
@@ -101,7 +123,7 @@ export const Quiz = ({
   const [combo, setCombo] = useState(0);
   const [earnedXp, setEarnedXp] = useState(0);
   const [lastBonus, setLastBonus] = useState(0);
-  const [showPronunciation, setShowPronunciation] = useState(!isHardTestOut);
+  const [showPronunciation, setShowPronunciation] = useState(!isStrictMode);
 
   const [selectedOption, setSelectedOption] = useState<number>();
   const [selectedTokens, setSelectedTokens] = useState<number[]>([]);
@@ -211,8 +233,8 @@ export const Quiz = ({
     if (!challenge) return;
 
     if (status === "wrong") {
-      if (isHardTestOut && strikesLeft <= 0) {
-        setTestOutFailed(true);
+      if (isStrictMode && strikesLeft <= 0) {
+        setStrictFailed(true);
         return;
       }
       setActiveIndex((cur) => cur + 1);
@@ -222,8 +244,8 @@ export const Quiz = ({
 
     if (status === "correct") {
       const nextIdx = activeIndex + 1;
-      if (isHardTestOut && nextIdx >= queue.length && unitId && !testOutSaved) {
-        setTestOutSaved(true);
+      if (isHardTestOut && nextIdx >= queue.length && unitId && !strictSaved) {
+        setStrictSaved(true);
         startTransition(() => {
           completeUnitTestOut(unitId)
             .then(() => {
@@ -231,8 +253,24 @@ export const Quiz = ({
               resetInputs();
             })
             .catch(() => {
-              setTestOutSaved(false);
+              setStrictSaved(false);
               toast.error("Could not save test-out progress. Please retry.");
+            });
+        });
+        return;
+      }
+      if (isAceMode && nextIdx >= queue.length && !strictSaved) {
+        setStrictSaved(true);
+        startTransition(() => {
+          completeAceLesson(lessonId, mistakes)
+            .then((res) => {
+              if (res?.bonusXp) setAceBonusEarned(res.bonusXp);
+              setActiveIndex(nextIdx);
+              resetInputs();
+            })
+            .catch(() => {
+              setStrictSaved(false);
+              toast.error("Could not save Ace progress. Please retry.");
             });
         });
         return;
@@ -247,7 +285,7 @@ export const Quiz = ({
     const isCorrect = evaluateAnswer();
     setTotalAttempts((n) => n + 1);
 
-    if (isHardTestOut) {
+    if (isStrictMode) {
       if (isCorrect) {
         correctControls.play();
         setStatus("correct");
@@ -258,6 +296,7 @@ export const Quiz = ({
         incorrectControls.play();
         setStatus("wrong");
         setCombo(0);
+        setMistakes((m) => m + 1);
         setStrikesLeft((prev) => Math.max(0, prev - 1));
         setQueue((prev) => [...prev, challenge]);
       }
@@ -319,14 +358,14 @@ export const Quiz = ({
     }
   };
 
-  // Hard Test-Out Failed Screen
-  if (testOutFailed) {
+  // Strict Mode (Hard Test-Out or Ace Mode) Failed Screen
+  if (strictFailed) {
     return (
       <div className="flex flex-col h-full">
         <div className="flex-1 flex flex-col gap-y-6 max-w-md mx-auto text-center items-center justify-center px-6">
           <Image
             src="/mascot_bad.svg"
-            alt="Test-out failed"
+            alt="Attempt failed"
             height={100}
             width={100}
           />
@@ -336,10 +375,14 @@ export const Quiz = ({
               Out of tries
             </span>
             <h1 className="text-2xl lg:text-3xl font-extrabold text-neutral-800">
-              {frozenUnitTitle} Hard Test-Out Failed
+              {isAceMode
+                ? `${completedLessonTitle} Ace Attempt Failed`
+                : `${frozenUnitTitle} Hard Test-Out Failed`}
             </h1>
             <p className="text-slate-500 text-sm lg:text-base">
-              You used all {HARD_TEST_OUT_STRIKES} tries — no regular hearts were lost! Brush up in the Guidebook or try the test-out again.
+              {isAceMode
+                ? `Ace Mode allows at most ${maxStrikes - 1} mistake with zero hints — no regular hearts were lost! Practice normally or take another shot.`
+                : `You used all ${HARD_TEST_OUT_STRIKES} tries — no regular hearts were lost! Brush up in the Guidebook or try the test-out again.`}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 w-full pt-2">
@@ -368,12 +411,13 @@ export const Quiz = ({
     );
   }
 
-  // Lesson / Hard Test-Out Completed Screen
+  // Lesson / Hard Test-Out / Ace Completed Screen
   if (!challenge) {
     const accuracy =
       totalAttempts > 0
         ? Math.round((correctAttempts / totalAttempts) * 100)
         : 100;
+    const isFlawlessAce = isAceMode && mistakes === 0;
 
     return (
       <>
@@ -382,7 +426,7 @@ export const Quiz = ({
           width={width}
           height={height}
           recycle={false}
-          numberOfPieces={400}
+          numberOfPieces={isAceMode ? 500 : 400}
           tweenDuration={8000}
         />
         <div className="flex flex-col gap-y-6 max-w-lg mx-auto text-center items-center justify-center h-full px-6">
@@ -395,10 +439,21 @@ export const Quiz = ({
           <div className="space-y-2">
             <p
               className={`text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-x-1.5 ${
-                isHardTestOut ? "text-indigo-600" : "text-green-600"
+                isAceMode
+                  ? "text-amber-600"
+                  : isHardTestOut
+                    ? "text-indigo-600"
+                    : "text-green-600"
               }`}
             >
-              {isHardTestOut ? (
+              {isAceMode ? (
+                <>
+                  <Crown className="h-4 w-4 fill-amber-400 text-amber-600" />
+                  {isFlawlessAce
+                    ? "Flawless Ace Mastery!"
+                    : "Lesson Aced (Hard Mode)"}
+                </>
+              ) : isHardTestOut ? (
                 <>
                   <Trophy className="h-4 w-4" />
                   {frozenUnitTitle} Hard Test-Out Passed
@@ -411,28 +466,46 @@ export const Quiz = ({
               )}
             </p>
             <h1 className="text-2xl lg:text-3xl font-extrabold text-neutral-800">
-              {isHardTestOut
-                ? `Module skipped! All lessons in ${frozenUnitTitle} unlocked.`
-                : "Great job! You mastered this lesson."}
+              {isAceMode
+                ? `Golden Crown earned! "${completedLessonTitle}" is now Aced.`
+                : isHardTestOut
+                  ? `Module skipped! All lessons in ${frozenUnitTitle} unlocked.`
+                  : "Great job! You mastered this lesson."}
             </h1>
           </div>
           <div className="grid grid-cols-3 gap-3 w-full">
             <ResultCard
               variant="points"
               value={
-                isHardTestOut
-                  ? HARD_TEST_OUT_BONUS_XP
-                  : Math.max(earnedXp, initialLessonChallenges.length * 10)
+                isAceMode
+                  ? aceBonusEarned
+                  : isHardTestOut
+                    ? HARD_TEST_OUT_BONUS_XP
+                    : Math.max(earnedXp, initialLessonChallenges.length * 10)
               }
             />
-            {isHardTestOut ? (
-              <div className="rounded-2xl border-2 w-full bg-indigo-500 border-indigo-500">
+            {isStrictMode ? (
+              <div
+                className={`rounded-2xl border-2 w-full ${
+                  isAceMode
+                    ? "bg-amber-500 border-amber-500"
+                    : "bg-indigo-500 border-indigo-500"
+                }`}
+              >
                 <div className="p-1.5 text-white rounded-t-xl font-bold text-center uppercase text-xs">
                   Tries Left
                 </div>
-                <div className="rounded-2xl bg-white items-center flex justify-center p-6 font-bold text-lg text-indigo-600 gap-x-1.5">
-                  <FastForward className="h-6 w-6 shrink-0" />
-                  {strikesLeft}/{HARD_TEST_OUT_STRIKES}
+                <div
+                  className={`rounded-2xl bg-white items-center flex justify-center p-6 font-bold text-lg gap-x-1.5 ${
+                    isAceMode ? "text-amber-600" : "text-indigo-600"
+                  }`}
+                >
+                  {isAceMode ? (
+                    <Zap className="h-6 w-6 shrink-0 fill-amber-400" />
+                  ) : (
+                    <FastForward className="h-6 w-6 shrink-0" />
+                  )}
+                  {strikesLeft}/{maxStrikes}
                 </div>
               </div>
             ) : (
@@ -448,6 +521,22 @@ export const Quiz = ({
               </div>
             </div>
           </div>
+
+          {!isStrictMode && (
+            <div className="w-full pt-1">
+              <Button
+                variant="default"
+                size="lg"
+                className="w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white border-amber-600 border-b-4 font-extrabold gap-2"
+                onClick={() => {
+                  router.push(`/lesson/${lessonId}?mode=ace`);
+                }}
+              >
+                <Zap className="h-5 w-5 fill-white" />
+                Ace This Lesson (Hard · No Hints · +60 XP)
+              </Button>
+            </div>
+          )}
         </div>
         <Footer
           lessonId={lessonId}
@@ -486,7 +575,7 @@ export const Quiz = ({
                 : "Pick the match";
 
   const onSkipSpeaking = () => {
-    if (isHardTestOut || !challenge) return;
+    if (isStrictMode || !challenge) return;
     startTransition(() => {
       upsertChallengeProgress(challenge.id, 0)
         .then(() => {
@@ -511,20 +600,27 @@ export const Quiz = ({
         onTogglePronunciation={() => setShowPronunciation((v) => !v)}
         hasNonLatinScript={hasNonLatinScript}
         isHardTestOut={isHardTestOut}
+        isAceMode={isAceMode}
         strikesLeft={strikesLeft}
-        maxStrikes={HARD_TEST_OUT_STRIKES}
+        maxStrikes={maxStrikes}
       />
       <div className="flex-1 overflow-y-auto">
         <div className="min-h-full flex items-center justify-center py-8">
           <div className="lg:min-h-[360px] lg:w-[640px] w-full px-6 lg:px-0 flex flex-col gap-y-8">
             <div className="space-y-2 text-center lg:text-start">
-              <div className="flex items-center justify-center lg:justify-start gap-x-2">
+              <div className="flex items-center justify-center lg:justify-start gap-x-2 flex-wrap">
                 <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
                   {badgeLabel}
                 </span>
                 {isHardTestOut && (
                   <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
                     Hard Mode · No Hints
+                  </span>
+                )}
+                {isAceMode && (
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full">
+                    <Zap className="h-3.5 w-3.5 fill-amber-500 text-amber-600" />
+                    Ace Mode · No Hints · Max 1 Mistake
                   </span>
                 )}
               </div>
@@ -542,7 +638,7 @@ export const Quiz = ({
                       ? challenge.question
                       : challenge.speakText || challenge.question
                   }
-                  subtext={challenge.questionSubtext}
+                  subtext={isStrictMode ? null : challenge.questionSubtext}
                   speakContent={challenge.speakText}
                   audioSrc={challenge.speakAudioSrc}
                   locale={courseLocale}
@@ -568,17 +664,17 @@ export const Quiz = ({
                 typedValue={typedValue}
                 onTypedChange={setTypedValue}
                 hint={
-                  isHardTestOut && challenge.type !== "SPEAK"
+                  isStrictMode && challenge.type !== "SPEAK"
                     ? undefined
                     : challenge.hint
                 }
                 onSubmitEnter={onContinue}
                 speakTarget={challenge.speakText || challenge.question}
-                speakSubtext={challenge.questionSubtext}
+                speakSubtext={isStrictMode ? null : challenge.questionSubtext}
                 speakAudioSrc={challenge.speakAudioSrc}
                 acceptedAnswers={challenge.acceptedAnswers}
                 onSkipSpeaking={onSkipSpeaking}
-                canSkipSpeaking={!isHardTestOut}
+                canSkipSpeaking={!isStrictMode}
                 replyPromptEnglish={challenge.replyPromptEnglish}
                 sampleReply={challenge.sampleReply}
                 matchPairs={challenge.matchPairs}

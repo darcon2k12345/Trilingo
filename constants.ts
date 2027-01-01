@@ -3,6 +3,9 @@ export const MAX_HEARTS = 5;
 export const XP_PER_CHALLENGE = 10;
 export const HARD_TEST_OUT_BONUS_XP = 50;
 export const HARD_TEST_OUT_STRIKES = 3;
+export const ACE_MODE_STRIKES = 2;
+export const ACE_LESSON_BONUS_XP = 40;
+export const ACE_FLAWLESS_EXTRA_XP = 20;
 
 export const quests = [
   {

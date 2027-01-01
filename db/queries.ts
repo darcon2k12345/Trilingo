@@ -22,7 +22,7 @@ export type NormalizedLesson = Lesson & {
 };
 
 export type NormalizedUnit = Omit<Unit, "lessons"> & {
-  lessons: (Lesson & { completed: boolean })[];
+  lessons: (Lesson & { completed: boolean; aced: boolean })[];
 };
 
 export type NormalizedChallenge = Challenge & {
@@ -79,6 +79,7 @@ export const getUnits = cache(async (): Promise<NormalizedUnit[]> => {
     CURRICULUM[0];
 
   const completedSet = new Set(user.completedChallengeIds);
+  const acedSet = new Set(user.acedLessonIds ?? []);
 
   return course.units.map((unit) => ({
     ...unit,
@@ -89,6 +90,7 @@ export const getUnits = cache(async (): Promise<NormalizedUnit[]> => {
       return {
         ...lesson,
         completed,
+        aced: acedSet.has(lesson.id),
       };
     }),
   }));

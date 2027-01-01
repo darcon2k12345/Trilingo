@@ -21,6 +21,7 @@ import {
   Trophy,
   Volume2,
   X,
+  Zap,
 } from "lucide-react";
 
 import { AVATAR_OPTIONS, MAX_HEARTS, POINTS_TO_REFILL, quests } from "../../constants";
@@ -29,6 +30,7 @@ import {
   assetPath,
   loadUserState,
   MobileUserState,
+  recordAceLessonSuccess,
   recordChallengeMistake,
   recordChallengeSuccess,
   recordFlashcardsXp,
@@ -62,6 +64,9 @@ export function App() {
   const [userState, setUserState] = useState<MobileUserState>(() => loadUserState());
   const [tab, setTab] = useState<Tab>("learn");
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [activeLessonUnit, setActiveLessonUnit] = useState<Unit | null>(null);
+  const [activeLessonAceMode, setActiveLessonAceMode] = useState(false);
+  const [aceModeToggle, setAceModeToggle] = useState(false);
   const [hardTestOutUnit, setHardTestOutUnit] = useState<Unit | null>(null);
   const [guidebookUnit, setGuidebookUnit] = useState<Unit | null>(null);
   const [flashcardsUnit, setFlashcardsUnit] = useState<Unit | null>(null);
@@ -94,6 +99,8 @@ export function App() {
       }
       if (activeLesson || hardTestOutUnit) {
         setActiveLesson(null);
+        setActiveLessonUnit(null);
+        setActiveLessonAceMode(false);
         setHardTestOutUnit(null);
         return true;
       }
@@ -114,6 +121,11 @@ export function App() {
   const completedSet = useMemo(
     () => new Set(userState.completedChallengeIds),
     [userState.completedChallengeIds]
+  );
+
+  const acedSet = useMemo(
+    () => new Set(userState.acedLessonIds ?? []),
+    [userState.acedLessonIds]
   );
 
   const currentLessonId = useMemo(() => {
@@ -166,7 +178,7 @@ export function App() {
             Learn Venezuelan Spanish, Japanese, Chinese &amp; Russian
           </h1>
           <p className="text-sm text-slate-500 max-w-xs">
-            Bite-sized offline lessons with native audio, reading aids, sentence building, and daily streaks.
+            Bite-sized offline lessons with native audio, reading aids, Ace Mode mastery, and daily streaks.
           </p>
 
           <div className="grid grid-cols-2 gap-3 w-full max-w-sm pt-2">
@@ -207,7 +219,7 @@ export function App() {
     );
   }
 
-  // Full-screen Lesson Player (standard lesson or Hard Test-Out unit skip)
+  // Full-screen Lesson Player (standard lesson, Ace Mode, or Hard Test-Out unit skip)
   if (activeLesson || hardTestOutUnit) {
     const lessonForPlayer =
       activeLesson ??
@@ -215,8 +227,11 @@ export function App() {
 
     return (
       <LessonScreen
+        key={`${lessonForPlayer.id}-${activeLessonAceMode ? "ace" : hardTestOutUnit ? "skip" : "std"}`}
         course={activeCourse}
         lesson={lessonForPlayer}
+        unit={activeLessonUnit ?? hardTestOutUnit ?? undefined}
+        aceMode={!hardTestOutUnit && activeLessonAceMode}
         hardTestOutUnit={hardTestOutUnit}
         userState={userState}
         onSuccess={(challengeId, bonusXp) => {
@@ -238,18 +253,47 @@ export function App() {
             recordUnitTestOutSuccess(prev, activeCourse.id, unit.order, bonusXp)
           );
         }}
+        onPassAceLesson={(passedLesson, bonusXp) => {
+          setUserState((prev) =>
+            recordAceLessonSuccess(
+              prev,
+              activeCourse.id,
+              passedLesson.id,
+              passedLesson.challenges.map((c) => c.id),
+              bonusXp
+            )
+          );
+          showToast(`⚡ Lesson Aced! +${bonusXp} XP`);
+        }}
+        onStartAceMode={() => {
+          setHardTestOutUnit(null);
+          setActiveLessonAceMode(true);
+        }}
         onExit={() => {
           setActiveLesson(null);
+          setActiveLessonUnit(null);
+          setActiveLessonAceMode(false);
           setHardTestOutUnit(null);
         }}
         onOpenShop={() => {
           setActiveLesson(null);
+          setActiveLessonUnit(null);
+          setActiveLessonAceMode(false);
           setHardTestOutUnit(null);
           setTab("shop");
         }}
       />
     );
   }
+
+  const totalCourseLessons = activeCourse.units.reduce(
+    (sum, u) => sum + u.lessons.length,
+    0
+  );
+  const acedCourseLessons = activeCourse.units.reduce(
+    (sum, u) => sum + u.lessons.filter((l) => acedSet.has(l.id)).length,
+    0
+  );
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
@@ -327,7 +371,7 @@ export function App() {
         <div className="max-w-lg mx-auto">
           {/* LEARN TAB */}
           {tab === "learn" && (
-            <div className="space-y-8">
+            <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
                   <h1 className="text-xl font-extrabold text-neutral-800">
@@ -337,7 +381,7 @@ export function App() {
                     </span>
                   </h1>
                   <p className="text-xs font-semibold text-slate-500">
-                    {activeCourse.scriptLabel}
+                    {activeCourse.scriptLabel} · {activeCourse.units.length} units · {totalCourseLessons} lessons
                   </p>
                 </div>
                 <button
@@ -347,6 +391,53 @@ export function App() {
                 >
                   Switch
                 </button>
+              </div>
+
+              {/* Normal vs Ace Mode Switcher */}
+              <div
+                className={`rounded-2xl border-2 p-3 transition ${
+                  aceModeToggle
+                    ? "bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border-amber-300"
+                    : "bg-white border-slate-200"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setAceModeToggle(false)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold uppercase flex items-center gap-1 transition ${
+                        !aceModeToggle
+                          ? "bg-green-500 text-white shadow-sm"
+                          : "text-slate-600"
+                      }`}
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      Normal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAceModeToggle(true)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold uppercase flex items-center gap-1 transition ${
+                        aceModeToggle
+                          ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm"
+                          : "text-amber-700"
+                      }`}
+                    >
+                      <Zap className="h-3.5 w-3.5 fill-current" />
+                      Ace Mode
+                    </button>
+                  </div>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[11px] font-extrabold">
+                    <Crown className="h-3 w-3 fill-amber-400 text-amber-600" />
+                    {acedCourseLessons}/{totalCourseLessons} Aced
+                  </span>
+                </div>
+                <p className="mt-2 text-[11px] font-medium text-slate-600">
+                  {aceModeToggle
+                    ? "⚡ Hard Mode active: No hints, upgraded typed recall, max 1 mistake (0 hearts lost on fail) for Gold Crown & +60 XP!"
+                    : "Each lesson has 6–8 exercises. Switch to ⚡ Ace Mode to test true mastery with zero hints."}
+                </p>
               </div>
 
               {activeCourse.units.map((unit) => {
@@ -408,9 +499,11 @@ export function App() {
                         const isCompleted =
                           lesson.challenges.length > 0 &&
                           lesson.challenges.every((ch) => completedSet.has(ch.id));
+                        const isAced = acedSet.has(lesson.id);
                         const isCurrent = lesson.id === currentLessonId;
                         const isLocked = !isCompleted && !isCurrent;
                         const isLast = idx === unit.lessons.length - 1;
+                        const isGoldNode = !isLocked && (isAced || aceModeToggle);
                         const offset =
                           idx % 4 === 1 ? -32 : idx % 4 === 3 ? 32 : 0;
 
@@ -424,23 +517,46 @@ export function App() {
                             }}
                           >
                             {isCurrent && (
-                              <div className="absolute -top-11 px-3 py-1.5 rounded-xl bg-white border-2 border-slate-200 text-green-600 font-extrabold text-xs uppercase tracking-wide shadow-sm animate-bounce whitespace-nowrap">
-                                Start
+                              <div
+                                className={`absolute -top-11 px-3 py-1.5 rounded-xl bg-white border-2 font-extrabold text-xs uppercase tracking-wide shadow-sm animate-bounce whitespace-nowrap flex items-center gap-1 ${
+                                  aceModeToggle
+                                    ? "border-amber-400 text-amber-700"
+                                    : "border-slate-200 text-green-600"
+                                }`}
+                              >
+                                {aceModeToggle ? (
+                                  <>
+                                    <Zap className="h-3.5 w-3.5 fill-amber-400 text-amber-600" />
+                                    Ace
+                                  </>
+                                ) : (
+                                  "Start"
+                                )}
                               </div>
                             )}
                             <button
                               type="button"
                               disabled={isLocked}
-                              onClick={() => setActiveLesson(lesson)}
+                              onClick={() => {
+                                setActiveLessonUnit(unit);
+                                setActiveLessonAceMode(aceModeToggle);
+                                setActiveLesson(lesson);
+                              }}
                               className={`h-[72px] w-[72px] rounded-full border-b-[6px] active:border-b-2 flex items-center justify-center transition shadow-sm ${
                                 isLocked
                                   ? "bg-neutral-200 border-neutral-300 text-neutral-400 cursor-not-allowed"
-                                  : isCompleted
-                                    ? "bg-green-500 border-green-600 text-white"
-                                    : "bg-green-500 border-green-600 text-white ring-4 ring-green-200"
+                                  : isGoldNode
+                                    ? isCurrent
+                                      ? "bg-amber-400 border-amber-600 text-white ring-4 ring-amber-200"
+                                      : "bg-amber-400 border-amber-600 text-white"
+                                    : isCompleted
+                                      ? "bg-green-500 border-green-600 text-white"
+                                      : "bg-green-500 border-green-600 text-white ring-4 ring-green-200"
                               }`}
                             >
-                              {isCompleted ? (
+                              {isAced ? (
+                                <Crown className="h-8 w-8 fill-current" />
+                              ) : isCompleted ? (
                                 <Check className="h-8 w-8 stroke-[3.5]" />
                               ) : isLast ? (
                                 <Crown className="h-8 w-8 fill-current" />
@@ -455,6 +571,12 @@ export function App() {
                             >
                               {lesson.title}
                             </span>
+                            {isAced && (
+                              <span className="mt-0.5 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-extrabold uppercase">
+                                <Zap className="h-2.5 w-2.5 fill-amber-500 text-amber-600" />
+                                Aced
+                              </span>
+                            )}
                           </div>
                         );
                       })}

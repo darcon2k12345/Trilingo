@@ -1542,6 +1542,145 @@ const venezuelanSpanishCourse: Course = {
         },
       ],
     },
+    {
+      id: 108,
+      courseId: 1,
+      title: "Unit 8",
+      description: "News, Tech, Idioms & Persuasion (B2)",
+      accentColor: "bg-rose-500",
+      cefrLevel: "B2",
+      cefrOutcome: "Debate complex topics, follow Venezuelan news, work remotely, and use colorful local idioms naturally",
+      order: 8,
+      grammarTip: "At B2 level, pair the subjunctive with connectors like 'aunque' (even though), 'ojalá' (hopefully), and 'para que' (so that) to sound persuasive and natural in Venezuelan Spanish.",
+      vocab: [
+        { term: "El titular", meaning: "Headline (news)" },
+        { term: "Trabajar a distancia", meaning: "To work remotely" },
+        { term: "Echarle pichón", meaning: "To put in hard work / hustle (VE idiom)" },
+        { term: "Dar en el clavo", meaning: "To hit the nail on the head" },
+        { term: "Aunque sea difícil", meaning: "Even though it may be difficult" },
+        { term: "La conexión se cayó", meaning: "The internet connection dropped" },
+        { term: "En mi opinión", meaning: "In my opinion" },
+        { term: "Sin rodeos", meaning: "Straight to the point / without beating around the bush" },
+        { term: "Ojalá salga bien", meaning: "Hopefully it turns out well" },
+        { term: "Ponerse las pilas", meaning: "To get focused / sharpen up (VE idiom)" },
+      ],
+      lessons: [
+        {
+          id: 1036,
+          unitId: 108,
+          title: "News & Current Events",
+          topic: "Discuss headlines, economy, and community updates",
+          order: 1,
+          challenges: [
+            makeSelect(1036, 1, 'What does "El titular" mean in a newspaper?', [
+              { text: "The headline", correct: true },
+              { text: "The weather map", correct: false },
+              { text: "The book cover", correct: false },
+            ]),
+            makeAssist(1036, 2, '"¿Viste la noticia de hoy en la mañana?"', [
+              { text: "Did you see today's news this morning?", correct: true },
+              { text: "Did you buy the tickets for tonight?", correct: false },
+              { text: "Are you cooking arepas this morning?", correct: false },
+            ], { speakText: "¿Viste la noticia de hoy en la mañana?" }),
+            makeWordBank(1036, 3, 'Build: "The report explains the whole situation"', ["El", "informe", "explica", "toda", "la", "situación"], [{ text: "playa" }, { text: "sopa" }], undefined, { speakText: "El informe explica toda la situación" }),
+            makeType(1036, 4, 'Type "headline" in Spanish', ["titular", "el titular"], "el titular"),
+            makeSpeak(1036, 5, "Leí un artículo muy interesante sobre energía limpia", "I read a very interesting article about clean energy", ["lei un articulo muy interesante sobre energia limpia", "leí un artículo muy interesante sobre energía limpia"]),
+          ],
+        },
+        {
+          id: 1037,
+          unitId: 108,
+          title: "Tech & Remote Work",
+          topic: "Video calls, deadlines, and troubleshooting Wi-Fi",
+          order: 2,
+          challenges: [
+            makeMatchPairs(1037, 1, "Match remote-work phrases", [
+              { target: "Trabajar a distancia", english: "To work remotely" },
+              { target: "La conexión se cayó", english: "The connection dropped" },
+              { target: "Compartir pantalla", english: "To share screen" },
+              { target: "Fecha límite", english: "Deadline" },
+            ]),
+            makeAssist(1037, 2, '"Disculpa, se me fue la señal un segundo."', [
+              { text: "Sorry, my signal dropped for a second.", correct: true },
+              { text: "Sorry, I forgot my jacket at home.", correct: false },
+              { text: "Thanks, I already sent the invoice.", correct: false },
+            ], { speakText: "Disculpa, se me fue la señal un segundo" }),
+            makeWordBank(1037, 3, 'Build: "Can you share your screen now?"', ["¿Puedes", "compartir", "tu", "pantalla", "ahora?"], [{ text: "nevera" }, { text: "cambur" }], undefined, { speakText: "¿Puedes compartir tu pantalla ahora?" }),
+            makeType(1037, 4, 'Type "to share screen" in Spanish', ["compartir pantalla", "compartir la pantalla"], "compartir pantalla"),
+            makeSpeak(1037, 5, "Terminamos el proyecto antes de la fecha límite", "We finished the project before the deadline", ["terminamos el proyecto antes de la fecha limite", "terminamos el proyecto antes de la fecha límite"]),
+          ],
+        },
+        {
+          id: 1038,
+          unitId: 108,
+          title: "Venezuelan Idioms & Humor",
+          topic: "Master vivid criollo idioms like echarle pichón",
+          order: 3,
+          challenges: [
+            makeSelect(1038, 1, 'What does Venezuelan idiom "Echarle pichón" mean?', [
+              { text: "To put in hard work / go for it", correct: true },
+              { text: "To fall asleep early", correct: false },
+              { text: "To lose your keys", correct: false },
+            ]),
+            makeMatchPairs(1038, 2, "Match Venezuelan & Spanish idioms", [
+              { target: "Echarle pichón", english: "Put in hard work / hustle" },
+              { target: "Ponerse las pilas", english: "Get focused / sharpen up" },
+              { target: "Dar en el clavo", english: "Hit the nail on the head" },
+              { target: "Sin rodeos", english: "Straight to the point" },
+            ]),
+            makeAssist(1038, 3, '"¡Chamo, ponte las pilas que ya empezamos!"', [
+              { text: "Buddy, focus up because we are starting now!", correct: true },
+              { text: "Buddy, turn off the lights before leaving!", correct: false },
+              { text: "Buddy, buy two batteries at the store!", correct: false },
+            ], { speakText: "¡Chamo, ponte las pilas que ya empezamos!" }),
+            makeType(1038, 4, 'Type the Venezuelan idiom for "straight to the point"', ["sin rodeos"], "sin rodeos"),
+            makeSpeak(1038, 5, "Hay que echarle pichón para lograr la meta", "You have to work hard to reach the goal", ["hay que echarle pichon para lograr la meta", "hay que echarle pichón para lograr la meta"]),
+          ],
+        },
+        {
+          id: 1039,
+          unitId: 108,
+          title: "Debating & Persuading",
+          topic: "Use aunque, ojalá, and nuanced B2 connectors",
+          order: 4,
+          challenges: [
+            makeWordBank(1039, 1, 'Build: "Even though it is hard, we can succeed"', ["Aunque", "sea", "difícil,", "podemos", "lograrlo"], [{ text: "arepa" }, { text: "metro" }], undefined, { speakText: "Aunque sea difícil, podemos lograrlo" }),
+            makeAssist(1039, 2, '"En mi opinión, esa propuesta tiene mucho sentido."', [
+              { text: "In my opinion, that proposal makes a lot of sense.", correct: true },
+              { text: "In my city, the subway closes at midnight.", correct: false },
+              { text: "On my way home, I met an old friend.", correct: false },
+            ], { speakText: "En mi opinión, esa propuesta tiene mucho sentido" }),
+            makeType(1039, 3, 'Translate to English: "Ojalá salga bien"', ["hopefully it turns out well", "i hope it turns out well", "hopefully it goes well", "i hope it goes well"], "Hopefully it turns out well", { speakText: "Ojalá salga bien" }),
+            makeMatchPairs(1039, 4, "Match B2 debate connectors", [
+              { target: "En mi opinión", english: "In my opinion" },
+              { target: "Aunque sea difícil", english: "Even though it may be difficult" },
+              { target: "Ojalá salga bien", english: "Hopefully it turns out well" },
+              { target: "Por otro lado", english: "On the other hand" },
+            ]),
+            makeSpeak(1039, 5, "Estoy de acuerdo contigo, aunque debemos revisar los detalles", "I agree with you, although we should review the details", ["estoy de acuerdo contigo aunque debemos revisar los detalles"]),
+          ],
+        },
+        {
+          id: 1040,
+          unitId: 108,
+          title: "Unit 8 B2 Capstone",
+          topic: "B2 Venezuelan Spanish fluency showcase",
+          order: 5,
+          challenges: [
+            makeVoiceReply(1040, 1, "¡Épale! ¿Prefieres trabajar desde casa o en la oficina, y por qué?", "Hey! Do you prefer working from home or in the office, and why? — Reply in Spanish!", ["desde casa", "en casa", "oficina", "prefiero trabajar desde casa", "prefiero la oficina", "trabajar a distancia", "en mi opinion", "en mi opinión"], "¡En mi opinión, prefiero trabajar a distancia porque ahorro tiempo!", { hint: "Say: Prefiero trabajar desde casa" }),
+            makeWordBank(1040, 2, 'Build: "Let us talk straight to the point"', ["Hablemos", "claro", "y", "sin", "rodeos"], [{ text: "playa" }, { text: "mango" }], undefined, { speakText: "Hablemos claro y sin rodeos" }),
+            makeType(1040, 3, 'Type "in my opinion" in Spanish', ["en mi opinion", "en mi opinión"], "en mi opinión"),
+            makeMatchPairs(1040, 4, "Final B2 Venezuelan Spanish review", [
+              { target: "El titular", english: "Headline" },
+              { target: "Echarle pichón", english: "Put in hard work" },
+              { target: "Dar en el clavo", english: "Hit the nail on the head" },
+              { target: "Ojalá salga bien", english: "Hopefully it turns out well" },
+            ]),
+            makeSpeak(1040, 5, "Ojalá salga bien la presentación de mañana", "Hopefully tomorrow's presentation turns out well", ["ojala salga bien la presentacion de manana", "ojalá salga bien la presentación de mañana"]),
+          ],
+        },
+      ],
+    },
   ],
 };
 
@@ -2304,6 +2443,145 @@ const japaneseCourse: Course = {
           challenges: [
             makeVoiceReply(2024, 1, "いらっしゃいませ！なに に します か？", "Welcome! What will you have? — Order in Japanese (e.g., 'ラーメン を ください' or 'おちゃ を ください')!", ["ラーメンをください", "ラーメン を ください", "raamen wo kudasai", "おちゃをください", "ocha wo kudasai", "みそラーメン"], "みそ ラーメン を ください！(Miso raamen wo kudasai!)", { subtext: "Irasshaimase! Nani ni shimasu ka?", hint: "Say: raamen wo kudasai" }),
             makeType(2024, 2, 'Type "ramen" in Japanese (Katakana or Romaji)', ["ラーメン", "らーめん", "raamen", "ramen"], "ラーメン (raamen)"),
+          ],
+        },
+      ],
+    },
+    {
+      id: 206,
+      courseId: 2,
+      title: "Unit 6",
+      description: "Keigo, Work, News & Advice (B1+)",
+      accentColor: "bg-blue-600",
+      cefrLevel: "B1+",
+      cefrOutcome: "Navigate polite Japanese workplace situations, follow weather news, and offer thoughtful advice",
+      order: 6,
+      grammarTip: "Use 〜たほうがいいです (ta hou ga ii desu) to give polite advice ('you had better / should...'), and polite keigo phrases like おねがいいたします and しつれいします at work.",
+      vocab: [
+        { term: "しつれいします", pronunciation: "shitsurei shimasu", meaning: "Excuse me (entering/leaving politely)" },
+        { term: "かいぎ", pronunciation: "kaigi", meaning: "Meeting / conference" },
+        { term: "てんきよほう", pronunciation: "tenki yohou", meaning: "Weather forecast" },
+        { term: "やすんだ ほうが いい", pronunciation: "yasunda hou ga ii", meaning: "You should rest" },
+        { term: "よてい", pronunciation: "yotei", meaning: "Schedule / plan" },
+        { term: "しめきり", pronunciation: "shimekiri", meaning: "Deadline" },
+        { term: "おせわに なります", pronunciation: "osewa ni narimasu", meaning: "Thank you for your support (business greeting)" },
+        { term: "はれ のち くもり", pronunciation: "hare nochi kumori", meaning: "Sunny then cloudy" },
+        { term: "メール を おくる", pronunciation: "meeru wo okuru", meaning: "To send an email" },
+        { term: "そうだん します", pronunciation: "soudan shimasu", meaning: "To consult / discuss" },
+      ],
+      lessons: [
+        {
+          id: 2025,
+          unitId: 206,
+          title: "Polite Keigo Basics",
+          topic: "Polite greetings for offices, shops, and elders",
+          order: 1,
+          challenges: [
+            makeSelect(2025, 1, 'What do you say politely when entering a manager\'s room?', [
+              { text: "しつれいします", pronunciation: "shitsurei shimasu", correct: true },
+              { text: "いただきます", pronunciation: "itadakimasu", correct: false },
+              { text: "おやすみなさい", pronunciation: "oyasuminasai", correct: false },
+            ]),
+            makeAssist(2025, 2, '"いつも おせわに なって おります。"', [
+              { text: "Thank you always for your continued support.", correct: true },
+              { text: "Where is the nearest subway exit?", correct: false },
+              { text: "I ordered green tea and ramen.", correct: false },
+            ], { subtext: "Itsumo osewa ni natte orimasu", speakText: "いつもおせわになっております" }),
+            makeType(2025, 3, 'Type "excuse me (polite workplace)" in Japanese (Kana or Romaji)', ["しつれいします", "失礼します", "shitsurei shimasu"], "しつれいします (shitsurei shimasu)"),
+            makeSpeak(2025, 4, "よろしく おねがい いたします", "Very pleased to work with you (formal)", ["よろしくおねがいいたします", "yoroshiku onegai itashimasu"], { subtext: "Yoroshiku onegai itashimasu" }),
+            makeMatchPairs(2025, 5, "Match polite Japanese expressions", [
+              { target: "しつれいします", pronunciation: "shitsurei shimasu", english: "Excuse me (entering/leaving)" },
+              { target: "おせわに なります", pronunciation: "osewa ni narimasu", english: "Thank you for your support" },
+              { target: "しょうしょう おまち ください", pronunciation: "shoushou omachi kudasai", english: "Please wait a moment" },
+              { target: "かしこまりました", pronunciation: "kashikomarimashita", english: "Certainly / understood (formal)" },
+            ]),
+          ],
+        },
+        {
+          id: 2026,
+          unitId: 206,
+          title: "Work & Meetings",
+          topic: "Schedules, deadlines, and sending emails",
+          order: 2,
+          challenges: [
+            makeSelect(2026, 1, 'What does "かいぎ" (kaigi) mean?', [
+              { text: "Meeting / conference", correct: true },
+              { text: "Train ticket", correct: false },
+              { text: "Library", correct: false },
+            ]),
+            makeWordBank(2026, 2, 'Build: "The meeting starts at two o\'clock"', ["かいぎ", "は", "にじ", "から", "です"], [{ text: "ラーメン", pronunciation: "raamen" }], { かいぎ: "kaigi", は: "wa", にじ: "niji", から: "kara", です: "desu" }, { speakText: "かいぎはにじからです" }),
+            makeType(2026, 3, 'Type "deadline" in Japanese (Kana or Romaji)', ["しめきり", "締め切り", "shimekiri"], "しめきり (shimekiri)"),
+            makeAssist(2026, 4, '"あとで メール を おくります ね。"', [
+              { text: "I will send you an email later.", correct: true },
+              { text: "I forgot my umbrella on the train.", correct: false },
+              { text: "Let us meet at the park tomorrow.", correct: false },
+            ], { subtext: "Ato de meeru wo okurimasu ne", speakText: "あとでメールをおくりますね" }),
+            makeSpeak(2026, 5, "らいしゅう の よてい を かくにん しましょう", "Let us confirm next week's schedule", ["らいしゅうのよていをかくにんしましょう", "raishuu no yotei wo kakunin shimashou"], { subtext: "Raishuu no yotei wo kakunin shimashou" }),
+          ],
+        },
+        {
+          id: 2027,
+          unitId: 206,
+          title: "News & Weather Reports",
+          topic: "Understand daily weather and city bulletins",
+          order: 3,
+          challenges: [
+            makeMatchPairs(2027, 1, "Match Japanese weather forecast words", [
+              { target: "てんきよほう", pronunciation: "tenki yohou", english: "Weather forecast" },
+              { target: "はれ のち くもり", pronunciation: "hare nochi kumori", english: "Sunny then cloudy" },
+              { target: "つよい かぜ", pronunciation: "tsuyoi kaze", english: "Strong wind" },
+              { target: "にわかあめ", pronunciation: "niwakaame", english: "Sudden rain shower" },
+            ]),
+            makeAssist(2027, 2, '"きょう の とうきょう は はれ のち くもり です。"', [
+              { text: "Today Tokyo will be sunny, then cloudy.", correct: true },
+              { text: "Today Tokyo has heavy snow all night.", correct: false },
+              { text: "Tomorrow the bullet train is delayed.", correct: false },
+            ], { subtext: "Kyou no Toukyou wa hare nochi kumori desu", speakText: "きょうのとうきょうははれのちくもりです" }),
+            makeType(2027, 3, 'Type "weather forecast" in Japanese (Kana or Romaji)', ["てんきよほう", "天気予報", "tenki yohou", "tenkiyohou"], "てんきよほう (tenki yohou)"),
+            makeSpeak(2027, 4, "かさ を もって いった ほうが いい です よ", "You should bring an umbrella with you", ["かさをもっていったほうがいいですよ", "kasa wo motte itta hou ga ii desu yo"], { subtext: "Kasa wo motte itta hou ga ii desu yo" }),
+            makeWordBank(2027, 5, 'Build: "I watched the morning news"', ["あさ", "の", "ニュース", "を", "みました"], [{ text: "おちゃ", pronunciation: "ocha" }], { あさ: "asa", の: "no", ニュース: "nyuusu", を: "wo", みました: "mimashita" }, { speakText: "あさのニュースをみました" }),
+          ],
+        },
+        {
+          id: 2028,
+          unitId: 206,
+          title: "Giving Advice (〜たほうがいい)",
+          topic: "Recommend smart choices politely",
+          order: 4,
+          challenges: [
+            makeWordBank(2028, 1, 'Build: "You had better rest early"', ["はやく", "やすんだ", "ほうが", "いい", "です"], [{ text: "でんしゃ", pronunciation: "densha" }], { はやく: "hayaku", やすんだ: "yasunda", ほうが: "hou ga", いい: "ii", です: "desu" }, { speakText: "はやくやすんだほうがいいです" }),
+            makeAssist(2028, 2, '"せんせい に そうだん した ほうが いい と おもいます。"', [
+              { text: "I think you should consult the teacher.", correct: true },
+              { text: "I think the station is very close.", correct: false },
+              { text: "I bought souvenirs for the teacher.", correct: false },
+            ], { subtext: "Sensei ni soudan shita hou ga ii to omoimasu", speakText: "せんせいにそうだんしたほうがいいとおもいます" }),
+            makeType(2028, 3, 'Type "to consult / discuss" in Japanese (Kana or Romaji)', ["そうだん", "そうだんします", "相談", "soudan", "soudan shimasu"], "そうだんします (soudan shimasu)"),
+            makeSpeak(2028, 4, "みず を たくさん のんだ ほうが いい です", "You should drink plenty of water", ["みずをたくさんのんだほうがいいです", "mizu wo takusan nonda hou ga ii desu"], { subtext: "Mizu wo takusan nonda hou ga ii desu" }),
+            makeMatchPairs(2028, 5, "Match Japanese advice phrases", [
+              { target: "やすんだ ほうが いい", pronunciation: "yasunda hou ga ii", english: "You should rest" },
+              { target: "はやめに でる", pronunciation: "hayame ni deru", english: "Leave a bit early" },
+              { target: "そうだん します", pronunciation: "soudan shimasu", english: "Consult / discuss" },
+              { target: "き を つけて", pronunciation: "ki wo tsukete", english: "Take care / be careful" },
+            ]),
+          ],
+        },
+        {
+          id: 2029,
+          unitId: 206,
+          title: "Unit 6 B1+ Capstone",
+          topic: "Confident B1+ workplace & daily Japanese",
+          order: 5,
+          challenges: [
+            makeVoiceReply(2029, 1, "あした の かいぎ は なんじ から が いい です か？", "What time works best for tomorrow's meeting? — Reply in Japanese (e.g., 'じゅうじ から が いい です' or 'にじ で おねがいします')!", ["じゅうじ", "にじ", "さんじ", "ごぜん", "ごご", "juuji", "niji", "sanji", "おねがいします", "onegaishimasu"], "じゅうじ から で おねがいします！(Juuji kara de onegaishimasu!)", { subtext: "Ashita no kaigi wa nanji kara ga ii desu ka?", hint: "Say: niji de onegaishimasu" }),
+            makeType(2029, 2, 'Type "schedule / plan" in Japanese (Kana or Romaji)', ["よてい", "予定", "yotei"], "よてい (yotei)"),
+            makeWordBank(2029, 3, 'Build: "Please wait just a moment"', ["しょうしょう", "おまち", "ください"], [{ text: "てんき", pronunciation: "tenki" }], { しょうしょう: "shoushou", おまち: "omachi", ください: "kudasai" }, { speakText: "しょうしょうおまちください" }),
+            makeMatchPairs(2029, 4, "Final B1+ Japanese review", [
+              { target: "かいぎ", pronunciation: "kaigi", english: "Meeting" },
+              { target: "しめきり", pronunciation: "shimekiri", english: "Deadline" },
+              { target: "てんきよほう", pronunciation: "tenki yohou", english: "Weather forecast" },
+              { target: "よてい", pronunciation: "yotei", english: "Schedule" },
+            ]),
+            makeSpeak(2029, 5, "きょう は ほんとう に ありがとう ございました", "Thank you very much for today (formal)", ["きょうはほんとうにありがとうございました", "kyou wa hontou ni arigatou gozaimashita"], { subtext: "Kyou wa hontou ni arigatou gozaimashita" }),
           ],
         },
       ],
@@ -3074,6 +3352,150 @@ const chineseCourse: Course = {
           challenges: [
             makeVoiceReply(3024, 1, "你觉得夜市的小吃怎么样？", "What do you think of night market snacks? — Reply in Mandarin (e.g., '我觉得很好吃' or '太香了')!", ["我觉得很好吃", "很好吃", "太好吃了", "太香了", "wo juede hen haochi", "hen haochi", "tai haochi le"], "我觉得很好吃！(Wǒ juéde hěn hǎochī!)", { subtext: "Nǐ juéde yèshì de xiǎochī zěnmeyàng?", hint: "Say: wo juede hen haochi" }),
             makeType(3024, 2, 'Type "milk tea" in Chinese (汉字 or Pinyin)', ["奶茶", "naicha", "nǎichá"], "奶茶 (nǎichá)"),
+          ],
+        },
+      ],
+    },
+    {
+      id: 306,
+      courseId: 3,
+      title: "Unit 6",
+      description: "Modern Tech, Work & Idioms (B1+)",
+      accentColor: "bg-amber-500",
+      cefrLevel: "B1+",
+      cefrOutcome: "Navigate modern Chinese city tech, workplace discussions, comparisons, and classic 4-character idioms (成语)",
+      order: 6,
+      grammarTip: "Use 虽然...但是... (suīrán... dànshì... 'although... but...') for balanced arguments, and weave 4-character idioms (成语 chéngyǔ) like 马马虎虎 or 半途而废 into B1+ speech.",
+      vocab: [
+        { term: "扫码支付", pronunciation: "sǎomǎ zhīfù", meaning: "QR code payment" },
+        { term: "开会", pronunciation: "kāihuì", meaning: "To have a meeting" },
+        { term: "项目进度", pronunciation: "xiàngmù jìndù", meaning: "Project progress" },
+        { term: "虽然...但是...", pronunciation: "suīrán... dànshì...", meaning: "Although... yet..." },
+        { term: "马马虎虎", pronunciation: "mǎmǎhūhū", meaning: "So-so / careless (idiom)" },
+        { term: "一举两得", pronunciation: "yìjǔ liǎngdé", meaning: "Kill two birds with one stone (idiom)" },
+        { term: "共享单车", pronunciation: "gòngxiǎng dānchē", meaning: "Shared bicycle" },
+        { term: "效率很高", pronunciation: "xiàolǜ hěn gāo", meaning: "Very efficient" },
+        { term: "合作愉快", pronunciation: "hézuò yúkuài", meaning: "Pleasure working together" },
+        { term: "有道理", pronunciation: "yǒu dàolǐ", meaning: "Makes sense / reasonable" },
+      ],
+      lessons: [
+        {
+          id: 3025,
+          unitId: 306,
+          title: "Modern City & Tech",
+          topic: "QR payments, shared bikes, and high-speed living",
+          order: 1,
+          challenges: [
+            makeSelect(3025, 1, 'What does "扫码支付" (sǎomǎ zhīfù) mean?', [
+              { text: "QR code payment", correct: true },
+              { text: "Airport check-in", correct: false },
+              { text: "Paper map", correct: false },
+            ]),
+            makeAssist(3025, 2, '"现在骑共享单车去地铁站非常方便。"', [
+              { text: "Riding a shared bike to the subway station is very convenient now.", correct: true },
+              { text: "Ordering hot pot at midnight is very spicy.", correct: false },
+              { text: "The museum opens at nine on Sunday.", correct: false },
+            ], { subtext: "Xiànzài qí gòngxiǎng dānchē qù dìtiězhàn fēicháng fāngbiàn", speakText: "现在骑共享单车去地铁站非常方便" }),
+            makeType(3025, 3, 'Type "QR code payment" in Chinese (汉字 or Pinyin)', ["扫码支付", "saoma zhifu", "sǎomǎ zhīfù"], "扫码支付 (sǎomǎ zhīfù)"),
+            makeSpeak(3025, 4, "我可以扫码支付吗？", "Can I pay by scanning a QR code?", ["我可以扫码支付吗", "wo keyi saoma zhifu ma"], { subtext: "Wǒ kěyǐ sǎomǎ zhīfù ma?" }),
+            makeMatchPairs(3025, 5, "Match modern Chinese city words", [
+              { target: "扫码支付", pronunciation: "sǎomǎ zhīfù", english: "QR code payment" },
+              { target: "共享单车", pronunciation: "gòngxiǎng dānchē", english: "Shared bicycle" },
+              { target: "外卖", pronunciation: "wàimài", english: "Food delivery" },
+              { target: "无线网络", pronunciation: "wúxiàn wǎngluò", english: "Wi-Fi / wireless network" },
+            ]),
+          ],
+        },
+        {
+          id: 3026,
+          unitId: 306,
+          title: "Workplace Mandarin",
+          topic: "Meetings, project updates, and team collaboration",
+          order: 2,
+          challenges: [
+            makeWordBank(3026, 1, 'Build: "We have a meeting at three this afternoon"', ["今天", "下午", "三点", "我们", "开会"], [{ text: "奶茶", pronunciation: "nǎichá" }], { 今天: "jīntiān", 下午: "xiàwǔ", 三点: "sān diǎn", 我们: "wǒmen", 开会: "kāihuì" }, { speakText: "今天下午三点我们开会" }),
+            makeAssist(3026, 2, '"这个项目的进度比计划快多了。"', [
+              { text: "This project's progress is much faster than planned.", correct: true },
+              { text: "This restaurant's noodles are very salty.", correct: false },
+              { text: "The train leaves from platform four.", correct: false },
+            ], { subtext: "Zhège xiàngmù de jìndù bǐ jìhuà kuài duō le", speakText: "这个项目的进度比计划快多了" }),
+            makeType(3026, 3, 'Type "to have a meeting" in Chinese (汉字 or Pinyin)', ["开会", "kaihui", "kāihuì"], "开会 (kāihuì)"),
+            makeSpeak(3026, 4, "祝我们合作愉快", "Wishing us a pleasant collaboration", ["祝我们合作愉快", "zhu women hezuo yukuai"], { subtext: "Zhù wǒmen hézuò yúkuài" }),
+            makeMatchPairs(3026, 5, "Match workplace Mandarin terms", [
+              { target: "开会", pronunciation: "kāihuì", english: "Have a meeting" },
+              { target: "项目进度", pronunciation: "xiàngmù jìndù", english: "Project progress" },
+              { target: "效率很高", pronunciation: "xiàolǜ hěn gāo", english: "Very efficient" },
+              { target: "合作愉快", pronunciation: "hézuò yúkuài", english: "Pleasure working together" },
+            ]),
+          ],
+        },
+        {
+          id: 3027,
+          unitId: 306,
+          title: "Popular Idioms (成语)",
+          topic: "Use classic 4-character Mandarin idioms",
+          order: 3,
+          challenges: [
+            makeSelect(3027, 1, 'What does the idiom "一举两得" (yìjǔ liǎngdé) mean?', [
+              { text: "Kill two birds with one stone", correct: true },
+              { text: "Lose your passport", correct: false },
+              { text: "Wait in a long line", correct: false },
+            ]),
+            makeMatchPairs(3027, 2, "Match famous Chinese idioms (成语)", [
+              { target: "一举两得", pronunciation: "yìjǔ liǎngdé", english: "Two birds with one stone" },
+              { target: "马马虎虎", pronunciation: "mǎmǎhūhū", english: "So-so / just okay" },
+              { target: "半途而废", pronunciation: "bàntú érfèi", english: "Give up halfway" },
+              { target: "人山人海", pronunciation: "rénshān rénhǎi", english: "Huge crowd of people" },
+            ]),
+            makeAssist(3027, 3, '"学语言千万不要半途而废。"', [
+              { text: "Never give up halfway when learning a language.", correct: true },
+              { text: "Always drink warm tea after dinner.", correct: false },
+              { text: "The mountain trail is closed in winter.", correct: false },
+            ], { subtext: "Xué yǔyán qiānwàn búyào bàntú érfèi", speakText: "学语言千万不要半途而废" }),
+            makeType(3027, 4, 'Type the idiom for "so-so / just okay" in Chinese (汉字 or Pinyin)', ["马马虎虎", "mamahuhu", "mǎmǎhūhū"], "马马虎虎 (mǎmǎhūhū)"),
+            makeSpeak(3027, 5, "这样做真是一举两得", "Doing it this way truly kills two birds with one stone", ["这样做真是一举两得", "zheyang zuo zhenshi yiju liangde"], { subtext: "Zhèyàng zuò zhēnshì yìjǔ liǎngdé" }),
+          ],
+        },
+        {
+          id: 3028,
+          unitId: 306,
+          title: "Comparing & Debating",
+          topic: "Express balanced viewpoints with 虽然...但是...",
+          order: 4,
+          challenges: [
+            makeWordBank(3028, 1, 'Build: "Although it is difficult, it is very interesting"', ["虽然", "有点难，", "但是", "很有意思"], [{ text: "火车", pronunciation: "huǒchē" }], { 虽然: "suīrán", "有点难，": "yǒudiǎn nán,", 但是: "dànshì", 很有意思: "hěn yǒuyìsi" }, { speakText: "虽然有点难，但是很有意思" }),
+            makeAssist(3028, 2, '"我觉得你说得非常有道理。"', [
+              { text: "I think what you said makes a lot of sense.", correct: true },
+              { text: "I think the weather will rain all weekend.", correct: false },
+              { text: "I think we forgot to order dumplings.", correct: false },
+            ], { subtext: "Wǒ juéde nǐ shuō de fēicháng yǒu dàolǐ", speakText: "我觉得你说得非常有道理" }),
+            makeType(3028, 3, 'Type "makes sense / reasonable" in Chinese (汉字 or Pinyin)', ["有道理", "you daoli", "yǒu dàolǐ", "youdaoli"], "有道理 (yǒu dàolǐ)"),
+            makeSpeak(3028, 4, "虽然路有点远，但是风景太美了", "Although the road is a bit far, the scenery is gorgeous", ["虽然路有点远但是风景太美了", "suiran lu youdian yuan danshi fengjing tai mei le"], { subtext: "Suīrán lù yǒudiǎn yuǎn, dànshì fēngjǐng tài měi le" }),
+            makeMatchPairs(3028, 5, "Match Mandarin debate connectors", [
+              { target: "虽然...但是...", pronunciation: "suīrán... dànshì...", english: "Although... yet..." },
+              { target: "有道理", pronunciation: "yǒu dàolǐ", english: "Makes sense" },
+              { target: "另一方面", pronunciation: "lìng yì fāngmiàn", english: "On the other hand" },
+              { target: "总的来说", pronunciation: "zǒng de lái shuō", english: "Generally speaking" },
+            ]),
+          ],
+        },
+        {
+          id: 3029,
+          unitId: 306,
+          title: "Unit 6 B1+ Capstone",
+          topic: "Confident B1+ Mandarin fluency",
+          order: 5,
+          challenges: [
+            makeVoiceReply(3029, 1, "你觉得学中文最有意思的地方是什么？", "What do you think is the most interesting part of learning Chinese? — Reply in Mandarin (e.g., '我觉得汉字很有意思' or '我觉得成语很有意思')!", ["汉字", "成语", "很有意思", "太有意思了", "文化", "hanzi", "chengyu", "hen youyisi", "wo juede hen youyisi"], "我觉得成语和文化都很有意思！(Wǒ juéde chéngyǔ hé wénhuà dōu hěn yǒuyìsi!)", { subtext: "Nǐ juéde xué Zhōngwén zuì yǒuyìsi de dìfang shì shénme?", hint: "Say: wo juede hen youyisi" }),
+            makeType(3029, 2, 'Type "very efficient" in Chinese (汉字 or Pinyin)', ["效率很高", "xiaolv hen gao", "xiaolu hen gao", "xiàolǜ hěn gāo"], "效率很高 (xiàolǜ hěn gāo)"),
+            makeWordBank(3029, 3, 'Build: "Generally speaking, this plan makes sense"', ["总的来说，", "这个计划", "很有道理"], [{ text: "包子", pronunciation: "bāozi" }], { "总的来说，": "zǒng de lái shuō,", 这个计划: "zhège jìhuà", 很有道理: "hěn yǒu dàolǐ" }, { speakText: "总的来说，这个计划很有道理" }),
+            makeMatchPairs(3029, 4, "Final B1+ Mandarin mastery match", [
+              { target: "扫码支付", pronunciation: "sǎomǎ zhīfù", english: "QR payment" },
+              { target: "一举两得", pronunciation: "yìjǔ liǎngdé", english: "Two birds with one stone" },
+              { target: "合作愉快", pronunciation: "hézuò yúkuài", english: "Pleasure working together" },
+              { target: "有道理", pronunciation: "yǒu dàolǐ", english: "Makes sense" },
+            ]),
+            makeSpeak(3029, 5, "今天的团队合作效率很高", "Today's team collaboration was very efficient", ["今天的团队合作效率很高", "jintian de tuandui hezuo xiaolv hen gao", "jintian de tuandui hezuo xiaolu hen gao"], { subtext: "Jīntiān de tuánduì hézuò xiàolǜ hěn gāo" }),
           ],
         },
       ],
@@ -3854,14 +4276,392 @@ const russianCourse: Course = {
         },
       ],
     },
+    {
+      id: 406,
+      courseId: 4,
+      title: "Unit 6",
+      description: "Cinema, Work, Travel & Nuance (B1+)",
+      accentColor: "bg-emerald-600",
+      cefrLevel: "B1+",
+      cefrOutcome: "Discuss Russian films and culture, collaborate on work projects, tell vivid travel stories, and express nuanced opinions",
+      order: 6,
+      grammarTip: "Use хотя (khotya — 'although') and по-моему (po-moyemu — 'in my opinion') to link nuanced clauses in B1+ Russian, and pair imperfective vs. perfective verbs to show background vs. completed events.",
+      vocab: [
+        { term: "впечатление", pronunciation: "vpechatleniye", meaning: "Impression" },
+        { term: "совещание", pronunciation: "soveshchaniye", meaning: "Meeting / briefing" },
+        { term: "срок сдачи", pronunciation: "srok sdachi", meaning: "Deadline" },
+        { term: "по-моему", pronunciation: "po-moyemu", meaning: "In my opinion" },
+        { term: "хотя", pronunciation: "khotya", meaning: "Although / even though" },
+        { term: "выставка", pronunciation: "vystavka", meaning: "Exhibition" },
+        { term: "незабываемый", pronunciation: "nezabyvayemyy", meaning: "Unforgettable" },
+        { term: "договориться", pronunciation: "dogovoritsya", meaning: "To agree / arrange" },
+        { term: "командировка", pronunciation: "komandirovka", meaning: "Business trip" },
+        { term: "с другой стороны", pronunciation: "s drugoy storony", meaning: "On the other hand" },
+      ],
+      lessons: [
+        {
+          id: 4025,
+          unitId: 406,
+          title: "Russian Cinema & Arts",
+          topic: "Review films, exhibitions, and theater nights",
+          order: 1,
+          challenges: [
+            makeSelect(4025, 1, 'What does "выставка" (vystavka) mean?', [
+              { text: "Exhibition", correct: true },
+              { text: "Train platform", correct: false },
+              { text: "Receipt", correct: false },
+            ]),
+            makeAssist(4025, 2, '"Этот фильм произвёл на меня сильное впечатление."', [
+              { text: "This film made a strong impression on me.", correct: true },
+              { text: "This train arrives at platform nine.", correct: false },
+              { text: "This cafe serves hot tea and pancakes.", correct: false },
+            ], { subtext: "Etot film proizvyol na menya silnoye vpechatleniye", speakText: "Этот фильм произвёл на меня сильное впечатление" }),
+            makeType(4025, 3, 'Type "exhibition" in Russian (Cyrillic or Latin)', ["выставка", "vystavka"], "выставка (vystavka)"),
+            makeSpeak(4025, 4, "В субботу мы идём на новую выставку в центре", "On Saturday we are going to a new exhibition downtown", ["в субботу мы идем на новую выставку в центре", "в субботу мы идём на новую выставку в центре", "v subbotu my idyom na novuyu vystavku v tsentre"], { subtext: "V subbotu my idyom na novuyu vystavku v tsentre" }),
+            makeMatchPairs(4025, 5, "Match Russian cinema & arts terms", [
+              { target: "выставка", pronunciation: "vystavka", english: "Exhibition" },
+              { target: "впечатление", pronunciation: "vpechatleniye", english: "Impression" },
+              { target: "сюжет фильма", pronunciation: "syuzhet filma", english: "Plot of the film" },
+              { target: "спектакль", pronunciation: "spektakl", english: "Stage play / performance" },
+            ]),
+          ],
+        },
+        {
+          id: 4026,
+          unitId: 406,
+          title: "Work & Projects",
+          topic: "Briefings, deadlines, and business trips",
+          order: 2,
+          challenges: [
+            makeWordBank(4026, 1, 'Build: "The meeting starts at ten in the morning"', ["Совещание", "начинается", "в", "десять", "утра"], [{ text: "суп", pronunciation: "sup" }], { Совещание: "soveshchaniye", начинается: "nachinayetsya", в: "v", десять: "desyat", утра: "utra" }, { speakText: "Совещание начинается в десять утра" }),
+            makeAssist(4026, 2, '"Нам нужно закончить проект до срока сдачи."', [
+              { text: "We need to finish the project before the deadline.", correct: true },
+              { text: "We need to buy warm coats before winter.", correct: false },
+              { text: "We decided to visit Moscow next summer.", correct: false },
+            ], { subtext: "Nam nuzhno zakonchit proyekt do sroka sdachi", speakText: "Нам нужно закончить проект до срока сдачи" }),
+            makeType(4026, 3, 'Type "business trip" in Russian (Cyrillic or Latin)', ["командировка", "komandirovka"], "командировка (komandirovka)"),
+            makeSpeak(4026, 4, "Давайте договоримся о времени встречи", "Let us agree on a time for the meeting", ["давайте договоримся о времени встречи", "davayte dogovorimsya o vremeni vstrechi"], { subtext: "Davayte dogovorimsya o vremeni vstrechi" }),
+            makeMatchPairs(4026, 5, "Match Russian workplace vocabulary", [
+              { target: "совещание", pronunciation: "soveshchaniye", english: "Meeting / briefing" },
+              { target: "срок сдачи", pronunciation: "srok sdachi", english: "Deadline" },
+              { target: "командировка", pronunciation: "komandirovka", english: "Business trip" },
+              { target: "договориться", pronunciation: "dogovoritsya", english: "Agree / arrange" },
+            ]),
+          ],
+        },
+        {
+          id: 4027,
+          unitId: 406,
+          title: "Travel Stories",
+          topic: "Share unforgettable journeys across Russia",
+          order: 3,
+          challenges: [
+            makeSelect(4027, 1, 'What does "незабываемый" (nezabyvayemyy) mean?', [
+              { text: "Unforgettable", correct: true },
+              { text: "Expensive", correct: false },
+              { text: "Delayed", correct: false },
+            ]),
+            makeAssist(4027, 2, '"Поездка на озеро Байкал была незабываемой!"', [
+              { text: "The trip to Lake Baikal was unforgettable!", correct: true },
+              { text: "The museum near the river is closed!", correct: false },
+              { text: "The night train ticket costs fifty rubles!", correct: false },
+            ], { subtext: "Poyezdka na ozero Baykal byla nezabyvayemoy", speakText: "Поездка на озеро Байкал была незабываемой" }),
+            makeType(4027, 3, 'Type "unforgettable" in Russian (Cyrillic or Latin)', ["незабываемый", "nezabyvayemyy", "nezabyvaemyy"], "незабываемый (nezabyvayemyy)"),
+            makeSpeak(4027, 4, "Мы гуляли по набережной до самого заката", "We strolled along the embankment until sunset", ["мы гуляли по набережной до самого заката", "my gulyali po naberezhnoy do samogo zakata"], { subtext: "My gulyali po naberezhnoy do samogo zakata" }),
+            makeWordBank(4027, 5, 'Build: "I took many photos during the trip"', ["Я", "сделал", "много", "фотографий", "в", "поездке"], [{ text: "чай", pronunciation: "chay" }], { Я: "ya", сделал: "sdelal", много: "mnogo", фотографий: "fotografiy", в: "v", поездке: "poyezdke" }, { speakText: "Я сделал много фотографий в поездке" }),
+          ],
+        },
+        {
+          id: 4028,
+          unitId: 406,
+          title: "Expressing Nuance",
+          topic: "Balance arguments with хотя and по-моему",
+          order: 4,
+          challenges: [
+            makeWordBank(4028, 1, 'Build: "In my opinion, this idea is great"', ["По-моему,", "эта", "идея", "отличная"], [{ text: "зима", pronunciation: "zima" }], { "По-моему,": "po-moyemu,", эта: "eta", идея: "ideya", отличная: "otlichnaya" }, { speakText: "По-моему, эта идея отличная" }),
+            makeAssist(4028, 2, '"Хотя задача сложная, мы обязательно справимся."', [
+              { text: "Although the task is difficult, we will definitely manage.", correct: true },
+              { text: "Because the store is closed, we will walk home.", correct: false },
+              { text: "Whenever it rains, I drink black tea.", correct: false },
+            ], { subtext: "Khotya zadacha slozhnaya, my obyazatelno spravimsya", speakText: "Хотя задача сложная, мы обязательно справимся" }),
+            makeType(4028, 3, 'Type "in my opinion" in Russian (Cyrillic or Latin)', ["по-моему", "по моему", "po-moyemu", "po moyemu", "pomoemu"], "по-моему (po-moyemu)"),
+            makeSpeak(4028, 4, "С другой стороны, у нас ещё есть время", "On the other hand, we still have time", ["с другой стороны у нас еще есть время", "с другой стороны у нас ещё есть время", "s drugoy storony u nas yeshchyo yest vremya"], { subtext: "S drugoy storony, u nas yeshchyo yest vremya" }),
+            makeMatchPairs(4028, 5, "Match Russian B1+ nuance connectors", [
+              { target: "по-моему", pronunciation: "po-moyemu", english: "In my opinion" },
+              { target: "хотя", pronunciation: "khotya", english: "Although" },
+              { target: "с другой стороны", pronunciation: "s drugoy storony", english: "On the other hand" },
+              { target: "в конце концов", pronunciation: "v kontse kontsov", english: "In the end / after all" },
+            ]),
+          ],
+        },
+        {
+          id: 4029,
+          unitId: 406,
+          title: "Unit 6 B1+ Capstone",
+          topic: "Nuanced B1+ Russian mastery",
+          order: 5,
+          challenges: [
+            makeVoiceReply(4029, 1, "Какое путешествие было самым незабываемым в твоей жизни?", "Which trip was the most unforgettable in your life? — Reply in Russian (e.g., 'Поездка на Байкал' or 'По-моему, поездка в горы')!", ["поездка", "горы", "море", "байкал", "москва", "по-моему", "отличная", "незабываемая", "poyezdka", "gory", "more", "baikal", "po-moyemu"], "По-моему, поездка к морю была незабываемой!", { subtext: "Kakoye puteshestviye bylo samym nezabyvayemym v tvoyey zhizni?", hint: "Say: Po-moyemu, poyezdka v gory" }),
+            makeType(4029, 2, 'Type "although" in Russian (Cyrillic or Latin)', ["хотя", "khotya"], "хотя (khotya)"),
+            makeWordBank(4029, 3, 'Build: "Let us agree on the details tomorrow"', ["Давайте", "договоримся", "о", "деталях", "завтра"], [{ text: "театр", pronunciation: "teatr" }], { Давайте: "davayte", договоримся: "dogovorimsya", о: "o", деталях: "detalyakh", завтра: "zavtra" }, { speakText: "Давайте договоримся о деталях завтра" }),
+            makeMatchPairs(4029, 4, "Final B1+ Russian mastery match", [
+              { target: "впечатление", pronunciation: "vpechatleniye", english: "Impression" },
+              { target: "совещание", pronunciation: "soveshchaniye", english: "Meeting / briefing" },
+              { target: "незабываемый", pronunciation: "nezabyvayemyy", english: "Unforgettable" },
+              { target: "по-моему", pronunciation: "po-moyemu", english: "In my opinion" },
+            ]),
+            makeSpeak(4029, 5, "Хотя дорога была долгой, путешествие мне очень понравилось", "Although the road was long, I really loved the journey", ["хотя дорога была долгой путешествие мне очень понравилось", "khotya doroga byla dolgoy puteshestviye mne ochen ponravilos"], { subtext: "Khotya doroga byla dolgoy, puteshestviye mne ochen ponravilos" }),
+          ],
+        },
+      ],
+    },
   ],
 };
 
+// ---------- Lesson Depth Enrichment (Guarantees 6+ varied challenges per lesson) ----------
+
+function cleanAnswerVariants(term: string, pronunciation?: string): string[] {
+  const variants = new Set<string>();
+  const add = (raw?: string) => {
+    if (!raw) return;
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    variants.add(trimmed);
+    const noParens = trimmed.replace(/\([^)]*\)/g, "").trim();
+    if (noParens) variants.add(noParens);
+    const stripped = noParens
+      .replace(/[¡!¿?.,。？！、«»"'…]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (stripped) variants.add(stripped);
+  };
+  add(term);
+  add(pronunciation);
+  // If meaning/term has slash alternatives like "a / b", include each side
+  if (term.includes("/")) {
+    term.split("/").forEach((part) => add(part));
+  }
+  return Array.from(variants);
+}
+
+function enrichCourseLessons(course: Course): Course {
+  const MIN_CHALLENGES_PER_LESSON = 6;
+  const langLabel =
+    course.code === "es"
+      ? "Venezuelan Spanish"
+      : course.code === "jp"
+        ? "Japanese (Kana or Romaji)"
+        : course.code === "cn"
+          ? "Chinese (汉字 or Pinyin)"
+          : "Russian (Cyrillic or Latin)";
+
+  const units = course.units.map((unit) => {
+    const vocab = unit.vocab;
+    if (vocab.length < 3) return unit;
+
+    const lessons = unit.lessons.map((lesson) => {
+      if (lesson.challenges.length >= MIN_CHALLENGES_PER_LESSON) {
+        return lesson;
+      }
+
+      const existingTexts = new Set(
+        lesson.challenges.map((ch) => ch.question.toLowerCase())
+      );
+      const extras: Challenge[] = [];
+      let extraIdx = 0;
+
+      const pickVocab = (offset: number): VocabEntry =>
+        vocab[(lesson.order * 2 + offset) % vocab.length];
+
+      const makeDetId = () => 900000 + lesson.id * 15 + extraIdx;
+      const makeDetOptId = (optIdx: number) =>
+        9500000 + lesson.id * 120 + extraIdx * 10 + optIdx;
+
+      const hasType = (t: ChallengeType) =>
+        lesson.challenges.some((c) => c.type === t) ||
+        extras.some((c) => c.type === t);
+
+      // 1. Add a MATCH_PAIRS rapid vocab match if lesson lacks one
+      if (
+        lesson.challenges.length + extras.length < MIN_CHALLENGES_PER_LESSON &&
+        !hasType("MATCH_PAIRS") &&
+        vocab.length >= 4
+      ) {
+        const start = (lesson.order - 1) % vocab.length;
+        const chosen: VocabEntry[] = [];
+        for (let i = 0; i < 4; i++) {
+          chosen.push(vocab[(start + i) % vocab.length]);
+        }
+        const cid = makeDetId();
+        extras.push({
+          id: cid,
+          lessonId: lesson.id,
+          type: "MATCH_PAIRS",
+          question: `Match key ${unit.title} expressions`,
+          order: lesson.challenges.length + extras.length + 1,
+          matchPairs: chosen.map((v, idx) => ({
+            id: `${cid}-p${idx}`,
+            target: v.term,
+            pronunciation: v.pronunciation,
+            english: v.meaning,
+          })),
+          challengeOptions: [],
+        });
+        extraIdx++;
+      }
+
+      // 2. Add a SPEAK pronunciation drill if lesson lacks one
+      if (
+        lesson.challenges.length + extras.length < MIN_CHALLENGES_PER_LESSON &&
+        !hasType("SPEAK")
+      ) {
+        const v = pickVocab(0);
+        const cid = makeDetId();
+        extras.push({
+          id: cid,
+          lessonId: lesson.id,
+          type: "SPEAK",
+          question: v.term,
+          questionSubtext: v.pronunciation ?? null,
+          speakText: v.term,
+          speakAudioSrc: v.audioSrc ?? null,
+          order: lesson.challenges.length + extras.length + 1,
+          acceptedAnswers: cleanAnswerVariants(v.term, v.pronunciation),
+          displayAnswer: v.pronunciation
+            ? `${v.term} (${v.pronunciation})`
+            : v.term,
+          hint: v.meaning,
+          challengeOptions: [],
+        });
+        extraIdx++;
+      }
+
+      // 3. Fill remaining slots up to MIN_CHALLENGES_PER_LESSON with alternating ASSIST / TYPE / SELECT drills
+      let cursor = 1;
+      let guard = 0;
+      while (
+        lesson.challenges.length + extras.length < MIN_CHALLENGES_PER_LESSON &&
+        guard < 16
+      ) {
+        guard++;
+        const v = pickVocab(cursor++);
+        const slot = (lesson.challenges.length + extras.length) % 3;
+        const cid = makeDetId();
+
+        if (slot === 0) {
+          // Listening ASSIST challenge
+          const q = `"${v.term}"`;
+          if (existingTexts.has(q.toLowerCase())) continue;
+          existingTexts.add(q.toLowerCase());
+          const d1 = vocab[(vocab.indexOf(v) + 1) % vocab.length];
+          const d2 = vocab[(vocab.indexOf(v) + 2) % vocab.length];
+          const rawOpts = [
+            { text: v.meaning, correct: true },
+            { text: d1.meaning, correct: false },
+            { text: d2.meaning, correct: false },
+          ];
+          const shift = (lesson.id + extraIdx) % 3;
+          const rotated = rawOpts.map((_, i) => rawOpts[(i + shift) % 3]);
+          extras.push({
+            id: cid,
+            lessonId: lesson.id,
+            type: "ASSIST",
+            question: q,
+            questionSubtext: v.pronunciation ?? null,
+            speakText: v.term,
+            speakAudioSrc: v.audioSrc ?? null,
+            order: lesson.challenges.length + extras.length + 1,
+            challengeOptions: rotated.map((opt, oi) => ({
+              id: makeDetOptId(oi),
+              challengeId: cid,
+              text: opt.text,
+              pronunciation: null,
+              correct: opt.correct,
+              imageSrc: null,
+              audioSrc: null,
+            })),
+          });
+          extraIdx++;
+        } else if (slot === 1) {
+          // Active TYPE recall challenge
+          const q = `Type "${v.meaning}" in ${langLabel}`;
+          if (existingTexts.has(q.toLowerCase())) continue;
+          existingTexts.add(q.toLowerCase());
+          extras.push({
+            id: cid,
+            lessonId: lesson.id,
+            type: "TYPE",
+            question: q,
+            questionSubtext: null,
+            speakText: null,
+            order: lesson.challenges.length + extras.length + 1,
+            acceptedAnswers: cleanAnswerVariants(v.term, v.pronunciation),
+            displayAnswer: v.pronunciation
+              ? `${v.term} (${v.pronunciation})`
+              : v.term,
+            hint: v.pronunciation
+              ? `Starts with "${v.pronunciation.slice(0, 3)}..."`
+              : `Starts with "${v.term.slice(0, 3)}..."`,
+            challengeOptions: [],
+          });
+          extraIdx++;
+        } else {
+          // Target-phrase SELECT recognition challenge
+          const q = `Which expression means "${v.meaning}"?`;
+          if (existingTexts.has(q.toLowerCase())) continue;
+          existingTexts.add(q.toLowerCase());
+          const d1 = vocab[(vocab.indexOf(v) + 2) % vocab.length];
+          const d2 = vocab[(vocab.indexOf(v) + 3) % vocab.length];
+          const rawOpts = [
+            { text: v.term, pronunciation: v.pronunciation ?? null, correct: true },
+            { text: d1.term, pronunciation: d1.pronunciation ?? null, correct: false },
+            { text: d2.term, pronunciation: d2.pronunciation ?? null, correct: false },
+          ];
+          const shift = (lesson.id + extraIdx + 1) % 3;
+          const rotated = rawOpts.map((_, i) => rawOpts[(i + shift) % 3]);
+          extras.push({
+            id: cid,
+            lessonId: lesson.id,
+            type: "SELECT",
+            question: q,
+            order: lesson.challenges.length + extras.length + 1,
+            challengeOptions: rotated.map((opt, oi) => ({
+              id: makeDetOptId(oi),
+              challengeId: cid,
+              text: opt.text,
+              pronunciation: opt.pronunciation,
+              correct: opt.correct,
+              imageSrc: null,
+              audioSrc: null,
+            })),
+          });
+          extraIdx++;
+        }
+      }
+
+      return {
+        ...lesson,
+        challenges: [...lesson.challenges, ...extras],
+      };
+    });
+
+    return {
+      ...unit,
+      lessons,
+    };
+  });
+
+  return {
+    ...course,
+    units,
+  };
+}
+
 export const CURRICULUM: Course[] = [
-  venezuelanSpanishCourse,
-  japaneseCourse,
-  chineseCourse,
-  russianCourse,
+  enrichCourseLessons(venezuelanSpanishCourse),
+  enrichCourseLessons(japaneseCourse),
+  enrichCourseLessons(chineseCourse),
+  enrichCourseLessons(russianCourse),
 ];
 
 export function findCourseById(courseId: number): Course | undefined {
@@ -3935,7 +4735,7 @@ export function buildHardTestOutChallenges(unit: Unit): Challenge[] {
     .slice(0, -1)
     .flatMap((lesson) => lesson.challenges);
 
-  // Prioritize harder challenge types first: TYPE -> WORD_BANK -> ASSIST -> SELECT
+  // Prioritize harder challenge types first: VOICE_REPLY -> TYPE -> SPEAK -> MATCH_PAIRS -> WORD_BANK -> ASSIST -> SELECT
   const priorityOrder: Record<ChallengeType, number> = {
     VOICE_REPLY: 0,
     TYPE: 1,
@@ -3950,7 +4750,7 @@ export function buildHardTestOutChallenges(unit: Unit): Challenge[] {
     (a, b) => priorityOrder[a.type] - priorityOrder[b.type]
   );
 
-  const targetCount = Math.min(6, Math.max(finalLesson.challenges.length, 5));
+  const targetCount = Math.min(7, Math.max(finalLesson.challenges.length, 6));
   for (const ch of sortedEarlier) {
     if (picked.length >= targetCount) break;
     if (!pickedIds.has(ch.id)) {
@@ -3960,6 +4760,139 @@ export function buildHardTestOutChallenges(unit: Unit): Challenge[] {
   }
 
   return picked;
+}
+
+/**
+ * Builds a harder, no-hints "Ace a Lesson" challenge set for any lesson:
+ * - Strips hints & pronunciation transliteration aids across all challenges
+ * - Upgrades easy multiple-choice SELECT items into active TYPE recall
+ * - Adds an extra distractor tile to WORD_BANK challenges
+ * - Orders hardest recall exercises cleanly (6–7 challenges per Ace run)
+ */
+export function buildAceLessonChallenges(lesson: Lesson, unit?: Unit): Challenge[] {
+  const transformed: Challenge[] = lesson.challenges.map((ch, idx) => {
+    if (ch.type === "SELECT") {
+      const correctOpt = ch.challengeOptions.find((o) => o.correct);
+      const wordCount = correctOpt ? correctOpt.text.trim().split(/\s+/).length : 99;
+      if (correctOpt && wordCount <= 4) {
+        // Upgrade multiple choice into strict typed recall with zero hints
+        const accepted = cleanAnswerVariants(
+          correctOpt.text,
+          correctOpt.pronunciation ?? undefined
+        );
+        return {
+          ...ch,
+          type: "TYPE",
+          question: ch.question
+            .replace(/^Which (one|phrase|expression) /i, "Type what ")
+            .replace(/^What does /i, "Type what "),
+          questionSubtext: null,
+          hint: undefined,
+          acceptedAnswers: accepted,
+          displayAnswer: correctOpt.pronunciation
+            ? `${correctOpt.text} (${correctOpt.pronunciation})`
+            : correctOpt.text,
+          challengeOptions: [],
+        };
+      }
+      return {
+        ...ch,
+        questionSubtext: null,
+        hint: undefined,
+        challengeOptions: ch.challengeOptions.map((o) => ({
+          ...o,
+          pronunciation: null,
+        })),
+      };
+    }
+
+    if (ch.type === "ASSIST") {
+      return {
+        ...ch,
+        questionSubtext: null,
+        hint: undefined,
+        challengeOptions: ch.challengeOptions.map((o) => ({
+          ...o,
+          pronunciation: null,
+        })),
+      };
+    }
+
+    if (ch.type === "WORD_BANK") {
+      const strippedBank = (ch.wordBank ?? []).map((item) => ({
+        text: item.text,
+      }));
+      // Add an extra distractor from unit vocab if available
+      const extraVocab = unit?.vocab[(lesson.order + idx) % Math.max(1, unit.vocab.length)];
+      if (
+        extraVocab &&
+        extraVocab.term.split(/\s+/).length === 1 &&
+        !strippedBank.some((b) => b.text === extraVocab.term)
+      ) {
+        strippedBank.push({ text: extraVocab.term });
+      }
+      return {
+        ...ch,
+        questionSubtext: null,
+        hint: undefined,
+        wordBank: strippedBank,
+      };
+    }
+
+    if (ch.type === "MATCH_PAIRS") {
+      return {
+        ...ch,
+        questionSubtext: null,
+        hint: undefined,
+        matchPairs: (ch.matchPairs ?? []).map((p) => ({
+          ...p,
+          pronunciation: undefined,
+        })),
+      };
+    }
+
+    if (ch.type === "SPEAK") {
+      return {
+        ...ch,
+        // Hide transliteration subtext in Ace Mode so learner reads native script or listens
+        questionSubtext: null,
+      };
+    }
+
+    if (ch.type === "VOICE_REPLY") {
+      return {
+        ...ch,
+        questionSubtext: null,
+        hint: undefined,
+      };
+    }
+
+    // TYPE
+    return {
+      ...ch,
+      questionSubtext: null,
+      hint: undefined,
+    };
+  });
+
+  // Sort hardest active-recall exercises first while keeping deterministic order
+  const acePriority: Record<ChallengeType, number> = {
+    TYPE: 0,
+    WORD_BANK: 1,
+    VOICE_REPLY: 2,
+    SPEAK: 3,
+    MATCH_PAIRS: 4,
+    ASSIST: 5,
+    SELECT: 6,
+  };
+
+  return transformed
+    .map((ch, idx) => ({ ch, idx }))
+    .sort(
+      (a, b) => acePriority[a.ch.type] - acePriority[b.ch.type] || a.idx - b.idx
+    )
+    .slice(0, 7)
+    .map(({ ch }) => ch);
 }
 
 export function getCourseCefrSummary(

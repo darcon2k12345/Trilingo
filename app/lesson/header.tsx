@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Flame, InfinityIcon, Languages, ShieldAlert, X } from "lucide-react";
+import { Flame, InfinityIcon, Languages, ShieldAlert, X, Zap } from "lucide-react";
 
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ type Props = {
   onTogglePronunciation: () => void;
   hasNonLatinScript: boolean;
   isHardTestOut?: boolean;
+  isAceMode?: boolean;
   strikesLeft?: number;
   maxStrikes?: number;
 };
@@ -27,10 +28,12 @@ export const Header = ({
   onTogglePronunciation,
   hasNonLatinScript,
   isHardTestOut = false,
+  isAceMode = false,
   strikesLeft = 3,
   maxStrikes = 3,
 }: Props) => {
   const { open } = useExitModal();
+  const isStrictMode = isHardTestOut || isAceMode;
 
   return (
     <header className="lg:pt-[40px] pt-[20px] px-6 lg:px-10 flex gap-x-4 lg:gap-x-7 items-center justify-between max-w-[1140px] mx-auto w-full">
@@ -50,7 +53,13 @@ export const Header = ({
             Hard Test-Out
           </div>
         )}
-        {!isHardTestOut && combo >= 2 && (
+        {isAceMode && (
+          <div className="hidden sm:flex items-center gap-x-1 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-800 font-extrabold text-xs uppercase whitespace-nowrap">
+            <Zap className="h-3.5 w-3.5 fill-amber-500 text-amber-600" />
+            Ace Mode
+          </div>
+        )}
+        {!isStrictMode && combo >= 2 && (
           <div className="hidden sm:flex items-center gap-x-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-bold text-xs whitespace-nowrap animate-in fade-in">
             <Flame className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
             {combo} in a row
@@ -59,7 +68,7 @@ export const Header = ({
       </div>
 
       <div className="flex items-center gap-x-3">
-        {hasNonLatinScript && !isHardTestOut && (
+        {hasNonLatinScript && !isStrictMode && (
           <Button
             type="button"
             size="sm"
@@ -73,10 +82,18 @@ export const Header = ({
           </Button>
         )}
 
-        {isHardTestOut ? (
+        {isStrictMode ? (
           <div
-            className="flex items-center gap-x-1.5 px-3 py-1 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-700 font-extrabold text-sm whitespace-nowrap"
-            title="Remaining tries before failing the Hard Test-Out"
+            className={`flex items-center gap-x-1.5 px-3 py-1 rounded-xl border-2 font-extrabold text-sm whitespace-nowrap ${
+              isAceMode
+                ? "bg-amber-50 border-amber-400 text-amber-800"
+                : "bg-amber-50 border-amber-300 text-amber-700"
+            }`}
+            title={
+              isAceMode
+                ? "Remaining tries before failing Ace Mode (max 1 mistake)"
+                : "Remaining tries before failing the Hard Test-Out"
+            }
           >
             <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0" />
             <span>

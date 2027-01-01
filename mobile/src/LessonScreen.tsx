@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle,
   CheckCircle2,
+  Crown,
   FastForward,
   Flame,
   Infinity as InfinityIcon,
@@ -20,9 +21,11 @@ import {
   Volume2,
   X,
   XCircle,
+  Zap,
 } from "lucide-react";
 
 import {
+  buildAceLessonChallenges,
   buildHardTestOutChallenges,
   Challenge,
   Course,
@@ -30,6 +33,9 @@ import {
   Unit,
 } from "../../lib/curriculum";
 import {
+  ACE_FLAWLESS_EXTRA_XP,
+  ACE_LESSON_BONUS_XP,
+  ACE_MODE_STRIKES,
   HARD_TEST_OUT_BONUS_XP,
   HARD_TEST_OUT_STRIKES,
   MAX_HEARTS,
@@ -46,11 +52,15 @@ import {
 interface Props {
   course: Course;
   lesson: Lesson;
+  unit?: Unit;
+  aceMode?: boolean;
   hardTestOutUnit?: Unit | null;
   userState: MobileUserState;
   onSuccess: (challengeId: number, bonusXp: number) => void;
   onMistake: (challengeId: number) => "ok" | "practice" | "subscription" | "hearts";
   onPassUnitTestOut?: (unit: Unit, bonusXp: number) => void;
+  onPassAceLesson?: (lesson: Lesson, bonusXp: number) => void;
+  onStartAceMode?: () => void;
   onExit: () => void;
   onOpenShop: () => void;
 }
@@ -67,15 +77,22 @@ const CONFETTI_COLORS = [
 export function LessonScreen({
   course,
   lesson,
+  unit,
+  aceMode = false,
   hardTestOutUnit = null,
   userState,
   onSuccess,
   onMistake,
   onPassUnitTestOut,
+  onPassAceLesson,
+  onStartAceMode,
   onExit,
   onOpenShop,
 }: Props) {
   const isHardTestOut = Boolean(hardTestOutUnit);
+  const isAceMode = !isHardTestOut && Boolean(aceMode);
+  const isStrictMode = isHardTestOut || isAceMode;
+  const maxStrikes = isAceMode ? ACE_MODE_STRIKES : HARD_TEST_OUT_STRIKES;
 
   const completedSet = useMemo(
     () => new Set(userState.completedChallengeIds),
@@ -86,14 +103,16 @@ export function LessonScreen({
     () =>
       hardTestOutUnit
         ? buildHardTestOutChallenges(hardTestOutUnit)
-        : lesson.challenges,
+        : isAceMode
+          ? buildAceLessonChallenges(lesson, unit)
+          : lesson.challenges,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
 
   const initialIsPractice = useMemo(
     () =>
-      !isHardTestOut &&
+      !isStrictMode &&
       lesson.challenges.length > 0 &&
       lesson.challenges.every((ch) => completedSet.has(ch.id)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -104,25 +123,26 @@ export function LessonScreen({
     hardTestOutUnit ? `${hardTestOutUnit.title}: ${lesson.title}` : lesson.title
   );
   const [queue, setQueue] = useState<Challenge[]>(() => {
-    if (isHardTestOut || initialIsPractice) return initialChallenges;
+    if (isStrictMode || initialIsPractice) return initialChallenges;
     const remaining = initialChallenges.filter((ch) => !completedSet.has(ch.id));
     return remaining.length > 0 ? remaining : initialChallenges;
   });
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [completedCount, setCompletedCount] = useState(() =>
-    isHardTestOut || initialIsPractice
+    isStrictMode || initialIsPractice
       ? 0
       : initialChallenges.filter((ch) => completedSet.has(ch.id)).length
   );
-  const [strikesLeft, setStrikesLeft] = useState(HARD_TEST_OUT_STRIKES);
-  const [testOutFailed, setTestOutFailed] = useState(false);
+  const [strikesLeft, setStrikesLeft] = useState(maxStrikes);
+  const [mistakes, setMistakes] = useState(0);
+  const [strictFailed, setStrictFailed] = useState(false);
   const [combo, setCombo] = useState(0);
   const [lastBonus, setLastBonus] = useState(0);
   const [earnedXp, setEarnedXp] = useState(0);
   const [attempts, setAttempts] = useState(0);
   const [correctAttempts, setCorrectAttempts] = useState(0);
-  const [showPronunciation, setShowPronunciation] = useState(!isHardTestOut);
+  const [showPronunciation, setShowPronunciation] = useState(!isStrictMode);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showNoHearts, setShowNoHearts] = useState(false);
   const [showPracticeBanner, setShowPracticeBanner] = useState(initialIsPractice);
@@ -281,12 +301,13 @@ export function LessonScreen({
     setLastBonus(0);
   };
 
-  const restartTestOut = () => {
+  const restartStrictAttempt = () => {
     setQueue(initialChallenges);
     setActiveIndex(0);
     setCompletedCount(0);
-    setStrikesLeft(HARD_TEST_OUT_STRIKES);
-    setTestOutFailed(false);
+    setStrikesLeft(maxStrikes);
+    setMistakes(0);
+    setStrictFailed(false);
     setCombo(0);
     setAttempts(0);
     setCorrectAttempts(0);
@@ -328,8 +349,8 @@ export function LessonScreen({
     if (!challenge) return;
 
     if (status === "wrong") {
-      if (isHardTestOut && strikesLeft <= 0) {
-        setTestOutFailed(true);
+      if (isStrictMode && strikesLeft <= 0) {
+        setStrictFailed(true);
         return;
       }
       setActiveIndex((cur) => cur + 1);
@@ -345,6 +366,10 @@ export function LessonScreen({
         playSfx("/finish.mp3");
         if (hardTestOutUnit && onPassUnitTestOut) {
           onPassUnitTestOut(hardTestOutUnit, HARD_TEST_OUT_BONUS_XP);
+        } else if (isAceMode && onPassAceLesson) {
+          const aceBonus =
+            ACE_LESSON_BONUS_XP + (mistakes === 0 ? ACE_FLAWLESS_EXTRA_XP : 0);
+          onPassAceLesson(lesson, aceBonus);
         }
       }
       return;
@@ -353,7 +378,7 @@ export function LessonScreen({
     if (!hasAnswer) return;
 
     if (
-      !isHardTestOut &&
+      !isStrictMode &&
       !initialIsPractice &&
       !userState.isPro &&
       userState.hearts === 0
@@ -365,7 +390,7 @@ export function LessonScreen({
     setAttempts((n) => n + 1);
     const isCorrect = evaluateAnswer();
 
-    if (isHardTestOut) {
+    if (isStrictMode) {
       if (isCorrect) {
         playSfx("/correct.wav");
         setStatus("correct");
@@ -376,6 +401,7 @@ export function LessonScreen({
         playSfx("/incorrect.wav");
         setStatus("wrong");
         setCombo(0);
+        setMistakes((m) => m + 1);
         setStrikesLeft((prev) => Math.max(0, prev - 1));
         setQueue((prev) => [...prev, challenge]);
       }
@@ -406,14 +432,14 @@ export function LessonScreen({
     }
   };
 
-  // Hard Test-Out Failed Screen
-  if (testOutFailed && hardTestOutUnit) {
+  // Strict Mode (Hard Test-Out or Ace Mode) Failed Screen
+  if (strictFailed && isStrictMode) {
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col safe-top safe-bottom">
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-y-5">
           <img
             src={assetPath("/mascot_bad.svg")}
-            alt="Test-out failed"
+            alt="Attempt failed"
             className="h-24 w-24"
           />
           <span className="inline-flex items-center gap-x-1.5 text-xs font-extrabold uppercase text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-full">
@@ -421,16 +447,20 @@ export function LessonScreen({
             Out of tries
           </span>
           <h1 className="text-2xl font-extrabold text-neutral-800">
-            {hardTestOutUnit.title} Hard Test-Out Failed
+            {isAceMode
+              ? `${lessonTitle} Ace Failed`
+              : `${hardTestOutUnit?.title} Hard Test-Out Failed`}
           </h1>
           <p className="text-sm text-slate-500 max-w-xs">
-            You used all {HARD_TEST_OUT_STRIKES} tries — no regular hearts were lost! Check the Guidebook or try again.
+            {isAceMode
+              ? `Ace Mode allows at most ${maxStrikes - 1} mistake with zero hints — no regular hearts were lost! Practice or try again.`
+              : `You used all ${HARD_TEST_OUT_STRIKES} tries — no regular hearts were lost! Check the Guidebook or try again.`}
           </p>
         </div>
         <div className="p-4 border-t-2 border-slate-200 space-y-2.5">
           <button
             type="button"
-            onClick={restartTestOut}
+            onClick={restartStrictAttempt}
             className="w-full py-3.5 rounded-2xl bg-green-500 border-b-4 border-green-600 text-white font-extrabold uppercase tracking-wide"
           >
             Try Again
@@ -447,10 +477,13 @@ export function LessonScreen({
     );
   }
 
-  // Lesson / Hard Test-Out Completed Screen
+  // Lesson / Hard Test-Out / Ace Mode Completed Screen
   if (!challenge) {
     const accuracy =
       attempts > 0 ? Math.round((correctAttempts / attempts) * 100) : 100;
+    const isFlawlessAce = isAceMode && mistakes === 0;
+    const aceRewardXp =
+      ACE_LESSON_BONUS_XP + (isFlawlessAce ? ACE_FLAWLESS_EXTRA_XP : 0);
 
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col safe-top safe-bottom overflow-hidden">
@@ -479,10 +512,21 @@ export function LessonScreen({
           <div className="space-y-2">
             <p
               className={`text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-x-1.5 ${
-                isHardTestOut ? "text-indigo-600" : "text-green-600"
+                isAceMode
+                  ? "text-amber-600"
+                  : isHardTestOut
+                    ? "text-indigo-600"
+                    : "text-green-600"
               }`}
             >
-              {isHardTestOut ? (
+              {isAceMode ? (
+                <>
+                  <Crown className="h-4 w-4 fill-amber-400 text-amber-600" />
+                  {isFlawlessAce
+                    ? "Flawless Ace Mastery!"
+                    : "Lesson Aced (Hard Mode)"}
+                </>
+              ) : isHardTestOut ? (
                 <>
                   <Trophy className="h-4 w-4" />
                   {hardTestOutUnit?.title} Hard Test-Out Passed
@@ -495,9 +539,11 @@ export function LessonScreen({
               )}
             </p>
             <h1 className="text-2xl font-extrabold text-neutral-800">
-              {isHardTestOut
-                ? `Module skipped! ${hardTestOutUnit?.title} unlocked.`
-                : "Great job! You mastered this lesson."}
+              {isAceMode
+                ? `Gold Crown earned! "${lessonTitle}" is now Aced.`
+                : isHardTestOut
+                  ? `Module skipped! ${hardTestOutUnit?.title} unlocked.`
+                  : "Great job! You mastered this lesson."}
             </h1>
           </div>
 
@@ -508,19 +554,35 @@ export function LessonScreen({
               </div>
               <div className="rounded-2xl bg-white py-4 font-extrabold text-lg text-amber-500 flex items-center justify-center gap-x-1">
                 <img src={assetPath("/points.svg")} alt="XP" className="h-5 w-5" />
-                {isHardTestOut
-                  ? HARD_TEST_OUT_BONUS_XP
-                  : Math.max(earnedXp, totalChallenges * 10)}
+                {isAceMode
+                  ? aceRewardXp
+                  : isHardTestOut
+                    ? HARD_TEST_OUT_BONUS_XP
+                    : Math.max(earnedXp, totalChallenges * 10)}
               </div>
             </div>
-            {isHardTestOut ? (
-              <div className="rounded-2xl border-2 border-indigo-500 bg-indigo-500">
+            {isStrictMode ? (
+              <div
+                className={`rounded-2xl border-2 ${
+                  isAceMode
+                    ? "border-amber-500 bg-amber-500"
+                    : "border-indigo-500 bg-indigo-500"
+                }`}
+              >
                 <div className="py-1 text-white font-extrabold text-[11px] uppercase">
                   Tries
                 </div>
-                <div className="rounded-2xl bg-white py-4 font-extrabold text-lg text-indigo-600 flex items-center justify-center gap-x-1">
-                  <FastForward className="h-5 w-5" />
-                  {strikesLeft}/{HARD_TEST_OUT_STRIKES}
+                <div
+                  className={`rounded-2xl bg-white py-4 font-extrabold text-lg flex items-center justify-center gap-x-1 ${
+                    isAceMode ? "text-amber-600" : "text-indigo-600"
+                  }`}
+                >
+                  {isAceMode ? (
+                    <Zap className="h-5 w-5 fill-amber-400" />
+                  ) : (
+                    <FastForward className="h-5 w-5" />
+                  )}
+                  {strikesLeft}/{maxStrikes}
                 </div>
               </div>
             ) : (
@@ -550,7 +612,17 @@ export function LessonScreen({
           </div>
         </div>
 
-        <div className="p-4 border-t-2 border-slate-200 bg-white">
+        <div className="p-4 border-t-2 border-slate-200 bg-white space-y-2.5">
+          {!isStrictMode && onStartAceMode && (
+            <button
+              type="button"
+              onClick={onStartAceMode}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-extrabold uppercase tracking-wide border-b-4 border-amber-600 active:border-b-0 transition flex items-center justify-center gap-1.5 text-sm"
+            >
+              <Zap className="h-4 w-4 fill-white" />
+              Ace This Lesson (Hard · +60 XP)
+            </button>
+          )}
           <button
             type="button"
             onClick={onExit}
@@ -603,13 +675,17 @@ export function LessonScreen({
         <div className="flex-1 h-4 rounded-full bg-slate-200 overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
-              isHardTestOut ? "bg-indigo-500" : "bg-green-500"
+              isAceMode
+                ? "bg-amber-500"
+                : isHardTestOut
+                  ? "bg-indigo-500"
+                  : "bg-green-500"
             }`}
             style={{ width: `${percentage}%` }}
           />
         </div>
 
-        {hasNonLatinScript && !isHardTestOut && (
+        {hasNonLatinScript && !isStrictMode && (
           <button
             type="button"
             onClick={() => setShowPronunciation((v) => !v)}
@@ -624,10 +700,10 @@ export function LessonScreen({
           </button>
         )}
 
-        {isHardTestOut ? (
-          <div className="flex items-center gap-x-1 px-2.5 py-1 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-700 font-extrabold text-xs whitespace-nowrap">
-            <ShieldAlert className="h-3.5 w-3.5" />
-            {strikesLeft}/{HARD_TEST_OUT_STRIKES}
+        {isStrictMode ? (
+          <div className="flex items-center gap-x-1 px-2.5 py-1 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-800 font-extrabold text-xs whitespace-nowrap">
+            <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
+            {strikesLeft}/{maxStrikes}
           </div>
         ) : (
           <div className="flex items-center font-extrabold text-rose-500 text-sm">
@@ -649,7 +725,16 @@ export function LessonScreen({
         </div>
       )}
 
-      {showPracticeBanner && !isHardTestOut && (
+      {isAceMode && (
+        <div className="bg-amber-50 border-b border-amber-300 px-4 py-2 flex items-center justify-between text-xs font-extrabold text-amber-800">
+          <span className="flex items-center gap-1.5">
+            <Zap className="h-3.5 w-3.5 fill-amber-500 text-amber-600" />
+            Ace Mode ({lessonTitle}): No hints · Max 1 mistake
+          </span>
+        </div>
+      )}
+
+      {showPracticeBanner && !isStrictMode && (
         <div className="bg-sky-50 border-b border-sky-200 px-4 py-2 flex items-center justify-between text-xs font-bold text-sky-700">
           <span>Practice mode: earn XP and regain hearts without losing any!</span>
           <button
@@ -669,7 +754,7 @@ export function LessonScreen({
             <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
               {badgeLabel}
             </span>
-            {!isHardTestOut && combo >= 2 && (
+            {!isStrictMode && combo >= 2 && (
               <span className="inline-flex items-center gap-x-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-extrabold text-xs">
                 <Flame className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
                 {combo} in a row
@@ -915,7 +1000,7 @@ export function LessonScreen({
               />
               <p className="text-xs text-slate-500">
                 Romaji, Pinyin, and Latin spelling are accepted.
-                {!isHardTestOut && challenge.hint && showPronunciation && (
+                {!isStrictMode && challenge.hint && showPronunciation && (
                   <span className="ml-2 font-bold text-sky-600">
                     Hint: {challenge.hint}
                   </span>
@@ -1043,7 +1128,7 @@ export function LessonScreen({
                   <Keyboard className="h-3.5 w-3.5" />
                   {showSpeakFallback ? "Hide typing" : "Type instead"}
                 </button>
-                {!isHardTestOut && status === "none" && (
+                {!isStrictMode && status === "none" && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1307,7 +1392,7 @@ export function LessonScreen({
                         : "border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400"
                   }`}
                 />
-                {!isHardTestOut && challenge.hint && showPronunciation && (
+                {!isStrictMode && challenge.hint && showPronunciation && (
                   <p className="text-xs font-semibold text-indigo-600 px-1">
                     Hint: {challenge.hint}
                   </p>
@@ -1370,10 +1455,12 @@ export function LessonScreen({
               <XCircle className="h-6 w-6 shrink-0" />
               <div className="text-sm">
                 <p>
-                  {isHardTestOut
+                  {isStrictMode
                     ? strikesLeft > 0
                       ? `Wrong! ${strikesLeft} ${strikesLeft === 1 ? "try" : "tries"} left.`
-                      : "No tries left — Test-Out failed."
+                      : isAceMode
+                        ? "No tries left — Ace attempt failed."
+                        : "No tries left — Test-Out failed."
                     : "Not quite — we'll review this again!"}
                 </p>
                 {correctSolution && (

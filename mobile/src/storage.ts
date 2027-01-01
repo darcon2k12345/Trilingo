@@ -13,6 +13,7 @@ export interface MobileUserState {
   dailyXpHistory: Record<string, number>;
   isPro: boolean;
   completedChallengeIds: number[];
+  acedLessonIds: number[];
   completedStoryIds: string[];
   onboarded: boolean;
 }
@@ -30,6 +31,7 @@ const DEFAULT_STATE: MobileUserState = {
   dailyXpHistory: {},
   isPro: false,
   completedChallengeIds: [],
+  acedLessonIds: [],
   completedStoryIds: [],
   onboarded: false,
 };
@@ -49,6 +51,9 @@ export function loadUserState(): MobileUserState {
           : {},
       completedChallengeIds: Array.isArray(parsed.completedChallengeIds)
         ? parsed.completedChallengeIds
+        : [],
+      acedLessonIds: Array.isArray(parsed.acedLessonIds)
+        ? parsed.acedLessonIds
         : [],
       completedStoryIds: Array.isArray(parsed.completedStoryIds)
         ? parsed.completedStoryIds
@@ -176,6 +181,42 @@ export function recordUnitTestOutSuccess(
     ...state,
     activeCourseId: courseId,
     completedChallengeIds: Array.from(completedSet),
+    points: state.points + bonusXp,
+    dailyXpHistory: addDailyXp(state.dailyXpHistory, today, bonusXp),
+    streak: nextStreak,
+    lastActiveDate: today,
+  };
+  saveUserState(next);
+  return next;
+}
+
+export function recordAceLessonSuccess(
+  state: MobileUserState,
+  courseId: number,
+  lessonId: number,
+  challengeIds: number[],
+  bonusXp: number
+): MobileUserState {
+  const completedSet = new Set(state.completedChallengeIds);
+  for (const cid of challengeIds) {
+    completedSet.add(cid);
+  }
+  const acedSet = new Set(state.acedLessonIds ?? []);
+  acedSet.add(lessonId);
+
+  const today = todayKey();
+  const nextStreak =
+    state.lastActiveDate === today
+      ? Math.max(1, state.streak)
+      : state.lastActiveDate
+        ? state.streak + 1
+        : Math.max(1, state.streak);
+
+  const next: MobileUserState = {
+    ...state,
+    activeCourseId: courseId,
+    completedChallengeIds: Array.from(completedSet),
+    acedLessonIds: Array.from(acedSet),
     points: state.points + bonusXp,
     dailyXpHistory: addDailyXp(state.dailyXpHistory, today, bonusXp),
     streak: nextStreak,

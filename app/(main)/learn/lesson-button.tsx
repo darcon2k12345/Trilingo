@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Crown, Star } from "lucide-react";
+import { Check, Crown, Star, Zap } from "lucide-react";
 import { CircularProgressbarWithChildren } from "react-circular-progressbar";
 
 import { cn } from "@/lib/utils";
@@ -16,6 +16,8 @@ type Props = {
   totalCount: number;
   locked?: boolean;
   current?: boolean;
+  aced?: boolean;
+  aceMode?: boolean;
   percentage: number;
 };
 
@@ -26,6 +28,8 @@ export const LessonButton = ({
   totalCount,
   locked,
   current,
+  aced,
+  aceMode,
   percentage,
 }: Props) => {
   const cycleLength = 8;
@@ -45,13 +49,18 @@ export const LessonButton = ({
 
   const rightPosition = indentationLevel * 40;
 
-  const isFirst = index === 0;
   const isLast = index === totalCount;
   const isCompleted = !current && !locked;
 
-  const Icon = isCompleted ? Check : isLast ? Crown : Star;
+  const Icon = aced ? Crown : isCompleted ? Check : isLast ? Crown : Star;
 
-  const href = isCompleted ? `/lesson/${id}` : "/lesson";
+  const href = aceMode
+    ? `/lesson/${id}?mode=ace`
+    : isCompleted
+      ? `/lesson/${id}`
+      : "/lesson";
+
+  const isGoldStyle = !locked && (aced || aceMode);
 
   return (
     <Link
@@ -69,15 +78,29 @@ export const LessonButton = ({
       >
         {current ? (
           <div className="h-[102px] w-[102px] relative">
-            <div className="absolute -top-7 left-1/2 -translate-x-1/2 px-3 py-2 border-2 font-extrabold uppercase text-xs text-green-600 bg-white rounded-xl animate-bounce tracking-wide z-10 whitespace-nowrap shadow-sm">
-              Start
+            <div
+              className={cn(
+                "absolute -top-7 left-1/2 -translate-x-1/2 px-3 py-2 border-2 font-extrabold uppercase text-xs bg-white rounded-xl animate-bounce tracking-wide z-10 whitespace-nowrap shadow-sm flex items-center gap-1",
+                aceMode
+                  ? "text-amber-700 border-amber-400"
+                  : "text-green-600 border-slate-200"
+              )}
+            >
+              {aceMode ? (
+                <>
+                  <Zap className="h-3.5 w-3.5 fill-amber-400 text-amber-600" />
+                  Ace
+                </>
+              ) : (
+                "Start"
+              )}
               <div className="absolute left-1/2 -bottom-2 w-0 h-0 border-x-8 border-x-transparent border-t-8 border-t-white transform -translate-x-1/2" />
             </div>
             <CircularProgressbarWithChildren
               value={Number.isNaN(percentage) ? 0 : percentage}
               styles={{
                 path: {
-                  stroke: "#4ade80",
+                  stroke: aceMode ? "#f59e0b" : "#4ade80",
                 },
                 trail: {
                   stroke: "#e5e7eb",
@@ -87,7 +110,11 @@ export const LessonButton = ({
               <Button
                 size="rounded"
                 variant={locked ? "locked" : "secondary"}
-                className="h-[70px] w-[70px] border-b-8"
+                className={cn(
+                  "h-[70px] w-[70px] border-b-8",
+                  isGoldStyle &&
+                    "bg-amber-400 hover:bg-amber-500 border-amber-600 text-white"
+                )}
               >
                 <Icon
                   className={cn(
@@ -95,7 +122,7 @@ export const LessonButton = ({
                     locked
                       ? "fill-neutral-400 text-neutral-400 stroke-neutral-400"
                       : "fill-primary-foreground text-primary-foreground",
-                    isCompleted && "fill-none stroke-[4]"
+                    isCompleted && !aced && "fill-none stroke-[4]"
                   )}
                 />
               </Button>
@@ -105,7 +132,11 @@ export const LessonButton = ({
           <Button
             size="rounded"
             variant={locked ? "locked" : "secondary"}
-            className="h-[70px] w-[70px] border-b-8"
+            className={cn(
+              "h-[70px] w-[70px] border-b-8",
+              isGoldStyle &&
+                "bg-amber-400 hover:bg-amber-500 border-amber-600 text-white"
+            )}
           >
             <Icon
               className={cn(
@@ -113,7 +144,7 @@ export const LessonButton = ({
                 locked
                   ? "fill-neutral-400 text-neutral-400 stroke-neutral-400"
                   : "fill-primary-foreground text-primary-foreground",
-                isCompleted && "fill-none stroke-[4]"
+                isCompleted && !aced && "fill-none stroke-[4]"
               )}
             />
           </Button>
@@ -126,6 +157,12 @@ export const LessonButton = ({
         >
           {title}
         </span>
+        {aced && (
+          <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+            <Zap className="h-2.5 w-2.5 fill-amber-500 text-amber-600" />
+            Aced
+          </span>
+        )}
       </div>
     </Link>
   );

@@ -14,6 +14,7 @@ export interface StoredUser {
   lessonsCompleted: number;
   isPro: boolean;
   completedChallengeIds: number[];
+  acedLessonIds?: number[];
   isBot?: boolean;
 }
 
@@ -23,6 +24,9 @@ interface StoreFile {
 
 const DATA_DIR = path.join(process.cwd(), ".trilingo-data");
 const DATA_FILE = path.join(DATA_DIR, "store.json");
+
+let memoryStore: StoreFile | null = null;
+let diskWritable = true;
 
 const SEED_LEADERBOARD_USERS: StoredUser[] = [
   {
@@ -37,6 +41,7 @@ const SEED_LEADERBOARD_USERS: StoredUser[] = [
     lessonsCompleted: 12,
     isPro: true,
     completedChallengeIds: [],
+    acedLessonIds: [],
     isBot: true,
   },
   {
@@ -51,6 +56,7 @@ const SEED_LEADERBOARD_USERS: StoredUser[] = [
     lessonsCompleted: 9,
     isPro: false,
     completedChallengeIds: [],
+    acedLessonIds: [],
     isBot: true,
   },
   {
@@ -65,6 +71,7 @@ const SEED_LEADERBOARD_USERS: StoredUser[] = [
     lessonsCompleted: 7,
     isPro: false,
     completedChallengeIds: [],
+    acedLessonIds: [],
     isBot: true,
   },
   {
@@ -79,6 +86,7 @@ const SEED_LEADERBOARD_USERS: StoredUser[] = [
     lessonsCompleted: 4,
     isPro: false,
     completedChallengeIds: [],
+    acedLessonIds: [],
     isBot: true,
   },
   {
@@ -93,6 +101,7 @@ const SEED_LEADERBOARD_USERS: StoredUser[] = [
     lessonsCompleted: 2,
     isPro: false,
     completedChallengeIds: [],
+    acedLessonIds: [],
     isBot: true,
   },
   {
@@ -107,6 +116,7 @@ const SEED_LEADERBOARD_USERS: StoredUser[] = [
     lessonsCompleted: 1,
     isPro: false,
     completedChallengeIds: [],
+    acedLessonIds: [],
     isBot: true,
   },
 ];
@@ -120,9 +130,13 @@ function createDefaultStore(): StoreFile {
 }
 
 function readStore(): StoreFile {
+  if (!diskWritable && memoryStore) {
+    return memoryStore;
+  }
   try {
     if (!fs.existsSync(DATA_FILE)) {
-      const initial = createDefaultStore();
+      const initial = memoryStore ?? createDefaultStore();
+      memoryStore = initial;
       writeStore(initial);
       return initial;
     }
@@ -130,6 +144,7 @@ function readStore(): StoreFile {
     const parsed = JSON.parse(raw) as StoreFile;
     if (!parsed || typeof parsed !== "object" || !parsed.users) {
       const initial = createDefaultStore();
+      memoryStore = initial;
       writeStore(initial);
       return initial;
     }
@@ -141,16 +156,21 @@ function readStore(): StoreFile {
         mutated = true;
       }
     }
+    memoryStore = parsed;
     if (mutated) writeStore(parsed);
     return parsed;
   } catch {
-    const fallback = createDefaultStore();
-    writeStore(fallback);
-    return fallback;
+    if (!memoryStore) {
+      memoryStore = createDefaultStore();
+    }
+    writeStore(memoryStore);
+    return memoryStore;
   }
 }
 
 function writeStore(store: StoreFile): void {
+  memoryStore = store;
+  if (!diskWritable) return;
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -158,8 +178,9 @@ function writeStore(store: StoreFile): void {
     const tmpFile = `${DATA_FILE}.${process.pid}.tmp`;
     fs.writeFileSync(tmpFile, JSON.stringify(store, null, 2), "utf8");
     fs.renameSync(tmpFile, DATA_FILE);
-  } catch (err) {
-    console.error("[trilingo-store] failed to write store:", err);
+  } catch {
+    // Graceful fallback to in-memory storage in read-only cloud sandboxes (e.g. Google AI Studio)
+    diskWritable = false;
   }
 }
 
@@ -186,6 +207,7 @@ export function ensureStoredUser(
       lessonsCompleted: 0,
       isPro: false,
       completedChallengeIds: [],
+      acedLessonIds: [],
     };
     writeStore(store);
   }
@@ -209,6 +231,7 @@ export function updateStoredUser(
     lessonsCompleted: 0,
     isPro: false,
     completedChallengeIds: [],
+    acedLessonIds: [],
   };
   const updated = updater(existing);
   store.users[userId] = updated;
