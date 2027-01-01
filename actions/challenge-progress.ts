@@ -43,10 +43,17 @@ export const upsertChallengeProgress = async (
         ? Math.max(1, u.streak)
         : u.streak + 1;
 
+    const prevHistory = u.dailyXpHistory ?? {};
+    const nextHistory = {
+      ...prevHistory,
+      [today]: (prevHistory[today] ?? 0) + gainedXp,
+    };
+
     return {
       ...u,
       completedChallengeIds: Array.from(completedSet),
       points: u.points + gainedXp,
+      dailyXpHistory: nextHistory,
       hearts: isPractice ? Math.min(u.hearts + 1, MAX_HEARTS) : u.hearts,
       streak: nextStreak,
       lastActiveDate: today,
@@ -104,12 +111,18 @@ export const completeUnitTestOut = async (unitId: number) => {
 
     const nextStreak =
       u.lastActiveDate === today ? Math.max(1, u.streak) : u.streak + 1;
+    const prevHistory = u.dailyXpHistory ?? {};
+    const nextHistory = {
+      ...prevHistory,
+      [today]: (prevHistory[today] ?? 0) + HARD_TEST_OUT_BONUS_XP,
+    };
 
     return {
       ...u,
       activeCourseId: course.id,
       completedChallengeIds: Array.from(completedSet),
       points: u.points + HARD_TEST_OUT_BONUS_XP,
+      dailyXpHistory: nextHistory,
       streak: nextStreak,
       lastActiveDate: today,
       lessonsCompleted: u.lessonsCompleted + newlyCompletedLessons,

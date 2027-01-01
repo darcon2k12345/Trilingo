@@ -204,6 +204,20 @@ export const getTopTenUsers = cache(async () => {
   });
 });
 
+export const getLeaderboardLearnerInput = cache(async () => {
+  const userId = getSessionUserId();
+  const user = ensureStoredUser(userId);
+  return {
+    userId: user.userId,
+    userName: user.userName,
+    userImageSrc: user.userImageSrc,
+    activeCourseId: user.activeCourseId,
+    points: user.points,
+    streak: user.streak,
+    dailyXpHistory: user.dailyXpHistory ?? {},
+  };
+});
+
 export const getCourseCompletionStats = cache(async () => {
   const userId = getSessionUserId();
   const user = ensureStoredUser(userId);

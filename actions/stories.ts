@@ -19,9 +19,14 @@ export const completeStory = async (storyId: string) => {
   updateStoredUser(userId, (u) => {
     const nextStreak =
       u.lastActiveDate === today ? Math.max(1, u.streak) : u.streak + 1;
+    const prevHistory = u.dailyXpHistory ?? {};
     return {
       ...u,
       points: u.points + story.xpReward,
+      dailyXpHistory: {
+        ...prevHistory,
+        [today]: (prevHistory[today] ?? 0) + story.xpReward,
+      },
       streak: nextStreak,
       lastActiveDate: today,
     };
@@ -44,9 +49,14 @@ export const completeFlashcardsDeck = async (_unitTitle: string) => {
   updateStoredUser(userId, (u) => {
     const nextStreak =
       u.lastActiveDate === today ? Math.max(1, u.streak) : u.streak + 1;
+    const prevHistory = u.dailyXpHistory ?? {};
     return {
       ...u,
       points: u.points + xp,
+      dailyXpHistory: {
+        ...prevHistory,
+        [today]: (prevHistory[today] ?? 0) + xp,
+      },
       streak: nextStreak,
       lastActiveDate: today,
     };

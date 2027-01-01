@@ -27,7 +27,6 @@ import { AVATAR_OPTIONS, MAX_HEARTS, POINTS_TO_REFILL, quests } from "../../cons
 import { CURRICULUM, getCourseCefrSummary, Lesson, Unit } from "../../lib/curriculum";
 import {
   assetPath,
-  buildLeaderboard,
   loadUserState,
   MobileUserState,
   recordChallengeMistake,
@@ -44,6 +43,7 @@ import { LessonScreen } from "./LessonScreen";
 import { StoriesView } from "./StoriesView";
 import { FlashcardsModal } from "./FlashcardsModal";
 import { AlphabetView } from "./AlphabetView";
+import { LeaderboardView } from "./LeaderboardView";
 
 type Tab = "learn" | "stories" | "alphabet" | "courses" | "leaderboard" | "quests" | "shop";
 
@@ -250,8 +250,6 @@ export function App() {
       />
     );
   }
-
-  const leaderboard = buildLeaderboard(userState);
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
@@ -568,81 +566,7 @@ export function App() {
           )}
 
           {/* LEADERBOARD TAB */}
-          {tab === "leaderboard" && (
-            <div className="space-y-4">
-              <div className="text-center space-y-2">
-                <img
-                  src={assetPath("/leaderboard.svg")}
-                  alt="Leaderboard"
-                  className="h-16 w-16 mx-auto"
-                />
-                <h1 className="text-2xl font-extrabold text-neutral-800">
-                  Leaderboard
-                </h1>
-                <p className="text-sm text-slate-500">
-                  Earn XP in Spanish, Japanese, Chinese &amp; Russian to climb the ranks.
-                </p>
-              </div>
-              <div className="space-y-2">
-                {leaderboard.map((entry, idx) => (
-                  <div
-                    key={entry.userId}
-                    className={`flex items-center p-3 rounded-2xl border-2 ${
-                      entry.isCurrentUser
-                        ? "bg-green-50 border-green-300"
-                        : "bg-white border-slate-100"
-                    }`}
-                  >
-                    <div className="w-7 text-center font-extrabold text-sm mr-2">
-                      {idx === 0 ? (
-                        <Trophy className="h-5 w-5 text-amber-500 mx-auto" />
-                      ) : idx === 1 ? (
-                        <Trophy className="h-5 w-5 text-slate-400 mx-auto" />
-                      ) : idx === 2 ? (
-                        <Trophy className="h-5 w-5 text-amber-700 mx-auto" />
-                      ) : (
-                        <span className="text-lime-700">{idx + 1}</span>
-                      )}
-                    </div>
-                    <div className="h-10 w-10 rounded-full bg-green-100 border flex items-center justify-center mr-3 overflow-hidden shrink-0">
-                      <img
-                        src={assetPath(entry.userImageSrc)}
-                        alt={entry.userName}
-                        className="h-8 w-8 object-contain"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-x-1.5">
-                        <p className="font-extrabold text-sm text-neutral-800 truncate">
-                          {entry.userName}
-                        </p>
-                        {entry.isCurrentUser && (
-                          <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-green-500 text-white">
-                            You
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-x-1.5 text-xs text-slate-500">
-                        <img
-                          src={assetPath(entry.courseFlag)}
-                          alt={entry.courseTitle}
-                          className="h-3 w-4 rounded-[2px] border"
-                        />
-                        <span>{entry.courseTitle}</span>
-                        <span>·</span>
-                        <span className="text-amber-600 font-bold">
-                          🔥 {entry.streak}d
-                        </span>
-                      </div>
-                    </div>
-                    <span className="font-extrabold text-sm text-neutral-700">
-                      {entry.points} XP
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {tab === "leaderboard" && <LeaderboardView userState={userState} />}
 
           {/* QUESTS TAB */}
           {tab === "quests" && (

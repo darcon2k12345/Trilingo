@@ -1,0 +1,5 @@
+{
+  "name": "Trilingo",
+  "description": "Mobile-first language learning app for Venezuelan Spanish, Japanese, Chinese, and Russian with 22 units, 107 lessons, 24 parallel-text stories with press-and-hold dictionary, Learning Alphabet, Flashcards, Voice Reply, and Daily Gold/Silver/Bronze Leaderboard with Champion of the Week.",
+  "requestFramePermissions": ["microphone"]
+}

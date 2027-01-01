@@ -10,6 +10,7 @@ export interface StoredUser {
   points: number;
   streak: number;
   lastActiveDate: string | null; // YYYY-MM-DD
+  dailyXpHistory?: Record<string, number>; // YYYY-MM-DD -> XP earned that day
   lessonsCompleted: number;
   isPro: boolean;
   completedChallengeIds: number[];

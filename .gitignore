@@ -39,7 +39,8 @@ next-env.d.ts
 # local trilingo data
 /.trilingo-data/
 
-# android build artifacts
+# vite & android build artifacts
+/dist/
 /mobile/dist/
 /android/build/
 /android/dist/

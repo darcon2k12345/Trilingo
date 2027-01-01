@@ -1,5 +1,6 @@
 import { MAX_HEARTS, POINTS_TO_REFILL, XP_PER_CHALLENGE } from "../../constants";
 import { CURRICULUM } from "../../lib/curriculum";
+import { formatDateKey } from "../../lib/leaderboard";
 
 export interface MobileUserState {
   userName: string;
@@ -9,21 +10,11 @@ export interface MobileUserState {
   points: number;
   streak: number;
   lastActiveDate: string | null;
+  dailyXpHistory: Record<string, number>;
   isPro: boolean;
   completedChallengeIds: number[];
   completedStoryIds: string[];
   onboarded: boolean;
-}
-
-export interface LeaderboardEntry {
-  userId: string;
-  userName: string;
-  userImageSrc: string;
-  points: number;
-  streak: number;
-  courseTitle: string;
-  courseFlag: string;
-  isCurrentUser: boolean;
 }
 
 const STORAGE_KEY = "trilingo_mobile_state_v2";
@@ -36,68 +27,12 @@ const DEFAULT_STATE: MobileUserState = {
   points: 0,
   streak: 1,
   lastActiveDate: null,
+  dailyXpHistory: {},
   isPro: false,
   completedChallengeIds: [],
   completedStoryIds: [],
   onboarded: false,
 };
-
-const SEED_LEARNERS: Omit<LeaderboardEntry, "isCurrentUser">[] = [
-  {
-    userId: "seed-kenji",
-    userName: "Kenji Takahashi",
-    userImageSrc: "/boy.svg",
-    points: 540,
-    streak: 14,
-    courseTitle: "Venezuelan Spanish",
-    courseFlag: "/ve.svg",
-  },
-  {
-    userId: "seed-meiling",
-    userName: "Mei-Ling Wu",
-    userImageSrc: "/girl.svg",
-    points: 410,
-    streak: 9,
-    courseTitle: "Japanese",
-    courseFlag: "/jp.svg",
-  },
-  {
-    userId: "seed-dmitri",
-    userName: "Dmitri Volkov",
-    userImageSrc: "/man.svg",
-    points: 290,
-    streak: 6,
-    courseTitle: "Chinese",
-    courseFlag: "/cn.svg",
-  },
-  {
-    userId: "seed-sofia",
-    userName: "Sofía Morales",
-    userImageSrc: "/woman.svg",
-    points: 180,
-    streak: 4,
-    courseTitle: "Russian",
-    courseFlag: "/ru.svg",
-  },
-  {
-    userId: "seed-robo",
-    userName: "Polyglot Bot",
-    userImageSrc: "/robot.svg",
-    points: 90,
-    streak: 2,
-    courseTitle: "Japanese",
-    courseFlag: "/jp.svg",
-  },
-  {
-    userId: "seed-elena",
-    userName: "Elena Petrova",
-    userImageSrc: "/mascot.svg",
-    points: 40,
-    streak: 1,
-    courseTitle: "Venezuelan Spanish",
-    courseFlag: "/ve.svg",
-  },
-];
 
 export function loadUserState(): MobileUserState {
   if (typeof window === "undefined") return { ...DEFAULT_STATE };
@@ -108,6 +43,10 @@ export function loadUserState(): MobileUserState {
     return {
       ...DEFAULT_STATE,
       ...parsed,
+      dailyXpHistory:
+        parsed.dailyXpHistory && typeof parsed.dailyXpHistory === "object"
+          ? parsed.dailyXpHistory
+          : {},
       completedChallengeIds: Array.isArray(parsed.completedChallengeIds)
         ? parsed.completedChallengeIds
         : [],
@@ -130,7 +69,18 @@ export function saveUserState(state: MobileUserState): void {
 }
 
 export function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
+  return formatDateKey(new Date());
+}
+
+function addDailyXp(
+  history: Record<string, number>,
+  today: string,
+  xp: number
+): Record<string, number> {
+  return {
+    ...history,
+    [today]: (history[today] ?? 0) + xp,
+  };
 }
 
 export function recordChallengeSuccess(
@@ -143,6 +93,7 @@ export function recordChallengeSuccess(
   completedSet.add(challengeId);
 
   const today = todayKey();
+  const gained = XP_PER_CHALLENGE + Math.max(0, Math.min(bonusXp, 20));
   const nextStreak =
     state.lastActiveDate === today
       ? Math.max(1, state.streak)
@@ -153,7 +104,8 @@ export function recordChallengeSuccess(
   const next: MobileUserState = {
     ...state,
     completedChallengeIds: Array.from(completedSet),
-    points: state.points + XP_PER_CHALLENGE + Math.max(0, Math.min(bonusXp, 20)),
+    points: state.points + gained,
+    dailyXpHistory: addDailyXp(state.dailyXpHistory, today, gained),
     hearts: isPractice ? Math.min(MAX_HEARTS, state.hearts + 1) : state.hearts,
     streak: nextStreak,
     lastActiveDate: today,
@@ -225,6 +177,7 @@ export function recordUnitTestOutSuccess(
     activeCourseId: courseId,
     completedChallengeIds: Array.from(completedSet),
     points: state.points + bonusXp,
+    dailyXpHistory: addDailyXp(state.dailyXpHistory, today, bonusXp),
     streak: nextStreak,
     lastActiveDate: today,
   };
@@ -252,6 +205,7 @@ export function recordStoryComplete(
     ...state,
     completedStoryIds: [...state.completedStoryIds, storyId],
     points: state.points + xpReward,
+    dailyXpHistory: addDailyXp(state.dailyXpHistory, today, xpReward),
     streak: nextStreak,
     lastActiveDate: today,
   };
@@ -264,6 +218,7 @@ export function recordFlashcardsXp(
   xpReward = 15
 ): MobileUserState {
   const today = todayKey();
+  const gained = Math.max(5, Math.min(xpReward, 30));
   const nextStreak =
     state.lastActiveDate === today
       ? Math.max(1, state.streak)
@@ -273,7 +228,8 @@ export function recordFlashcardsXp(
 
   const next: MobileUserState = {
     ...state,
-    points: state.points + Math.max(5, Math.min(xpReward, 30)),
+    points: state.points + gained,
+    dailyXpHistory: addDailyXp(state.dailyXpHistory, today, gained),
     streak: nextStreak,
     lastActiveDate: today,
   };
@@ -291,25 +247,6 @@ export function resetUserProgress(state: MobileUserState): MobileUserState {
   };
   saveUserState(next);
   return next;
-}
-
-export function buildLeaderboard(state: MobileUserState): LeaderboardEntry[] {
-  const activeCourse =
-    CURRICULUM.find((c) => c.id === state.activeCourseId) ?? CURRICULUM[0];
-  const entries: LeaderboardEntry[] = [
-    ...SEED_LEARNERS.map((s) => ({ ...s, isCurrentUser: false })),
-    {
-      userId: "current-user",
-      userName: state.userName,
-      userImageSrc: state.userImageSrc,
-      points: state.points,
-      streak: state.streak,
-      courseTitle: activeCourse.title,
-      courseFlag: activeCourse.imageSrc,
-      isCurrentUser: true,
-    },
-  ];
-  return entries.sort((a, b) => b.points - a.points);
 }
 
 export function assetPath(src: string): string {
