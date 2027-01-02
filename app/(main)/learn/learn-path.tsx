@@ -95,7 +95,7 @@ export const LearnPath = ({
             </>
           ) : (
             <>
-              Every lesson now packs <strong>6–8 exercises</strong>. Toggle{" "}
+              Every lesson now packs <strong>10–12 exercises</strong>. Toggle{" "}
               <span className="font-bold text-amber-700">⚡ Ace Mode</span>{" "}
               anytime to challenge yourself with zero hints for Gold mastery.
             </>

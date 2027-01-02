@@ -1,3 +1,5 @@
+import { UNIT1_LESSON_EXPANSIONS } from "./unit1-expansions";
+
 export type ChallengeType = "SELECT" | "ASSIST" | "WORD_BANK" | "TYPE" | "SPEAK" | "MATCH_PAIRS" | "VOICE_REPLY";
 
 export interface ChallengeOption {
@@ -4418,7 +4420,7 @@ const russianCourse: Course = {
   ],
 };
 
-// ---------- Lesson Depth Enrichment (Guarantees 6+ varied challenges per lesson) ----------
+// ---------- Lesson Depth Enrichment (Guarantees 10–12 varied challenges per lesson) ----------
 
 function cleanAnswerVariants(term: string, pronunciation?: string): string[] {
   const variants = new Set<string>();
@@ -4445,7 +4447,8 @@ function cleanAnswerVariants(term: string, pronunciation?: string): string[] {
 }
 
 function enrichCourseLessons(course: Course): Course {
-  const MIN_CHALLENGES_PER_LESSON = 6;
+  const MIN_CHALLENGES_UNIT_1 = 11;
+  const MIN_CHALLENGES_PER_LESSON = 10;
   const langLabel =
     course.code === "es"
       ? "Venezuelan Spanish"
@@ -4458,14 +4461,24 @@ function enrichCourseLessons(course: Course): Course {
   const units = course.units.map((unit) => {
     const vocab = unit.vocab;
     if (vocab.length < 3) return unit;
+    const minTarget = unit.order === 1 ? MIN_CHALLENGES_UNIT_1 : MIN_CHALLENGES_PER_LESSON;
 
     const lessons = unit.lessons.map((lesson) => {
-      if (lesson.challenges.length >= MIN_CHALLENGES_PER_LESSON) {
-        return lesson;
+      const handcraftedExtras = UNIT1_LESSON_EXPANSIONS[lesson.id] ?? [];
+      const baseChallenges: Challenge[] = [
+        ...lesson.challenges,
+        ...handcraftedExtras,
+      ].map((ch, i) => ({ ...ch, order: i + 1 }));
+
+      if (baseChallenges.length >= minTarget) {
+        return {
+          ...lesson,
+          challenges: baseChallenges,
+        };
       }
 
       const existingTexts = new Set(
-        lesson.challenges.map((ch) => ch.question.toLowerCase())
+        baseChallenges.map((ch) => ch.question.toLowerCase())
       );
       const extras: Challenge[] = [];
       let extraIdx = 0;
@@ -4478,12 +4491,12 @@ function enrichCourseLessons(course: Course): Course {
         9500000 + lesson.id * 120 + extraIdx * 10 + optIdx;
 
       const hasType = (t: ChallengeType) =>
-        lesson.challenges.some((c) => c.type === t) ||
+        baseChallenges.some((c) => c.type === t) ||
         extras.some((c) => c.type === t);
 
       // 1. Add a MATCH_PAIRS rapid vocab match if lesson lacks one
       if (
-        lesson.challenges.length + extras.length < MIN_CHALLENGES_PER_LESSON &&
+        baseChallenges.length + extras.length < minTarget &&
         !hasType("MATCH_PAIRS") &&
         vocab.length >= 4
       ) {
@@ -4498,7 +4511,7 @@ function enrichCourseLessons(course: Course): Course {
           lessonId: lesson.id,
           type: "MATCH_PAIRS",
           question: `Match key ${unit.title} expressions`,
-          order: lesson.challenges.length + extras.length + 1,
+          order: baseChallenges.length + extras.length + 1,
           matchPairs: chosen.map((v, idx) => ({
             id: `${cid}-p${idx}`,
             target: v.term,
@@ -4512,7 +4525,7 @@ function enrichCourseLessons(course: Course): Course {
 
       // 2. Add a SPEAK pronunciation drill if lesson lacks one
       if (
-        lesson.challenges.length + extras.length < MIN_CHALLENGES_PER_LESSON &&
+        baseChallenges.length + extras.length < minTarget &&
         !hasType("SPEAK")
       ) {
         const v = pickVocab(0);
@@ -4525,7 +4538,7 @@ function enrichCourseLessons(course: Course): Course {
           questionSubtext: v.pronunciation ?? null,
           speakText: v.term,
           speakAudioSrc: v.audioSrc ?? null,
-          order: lesson.challenges.length + extras.length + 1,
+          order: baseChallenges.length + extras.length + 1,
           acceptedAnswers: cleanAnswerVariants(v.term, v.pronunciation),
           displayAnswer: v.pronunciation
             ? `${v.term} (${v.pronunciation})`
@@ -4536,20 +4549,20 @@ function enrichCourseLessons(course: Course): Course {
         extraIdx++;
       }
 
-      // 3. Fill remaining slots up to MIN_CHALLENGES_PER_LESSON with alternating ASSIST / TYPE / SELECT drills
+      // 3. Fill remaining slots up to minTarget with 5 varied exercise templates
       let cursor = 1;
       let guard = 0;
       while (
-        lesson.challenges.length + extras.length < MIN_CHALLENGES_PER_LESSON &&
-        guard < 16
+        baseChallenges.length + extras.length < minTarget &&
+        guard < 40
       ) {
         guard++;
         const v = pickVocab(cursor++);
-        const slot = (lesson.challenges.length + extras.length) % 3;
+        const slot = (guard - 1) % 5;
         const cid = makeDetId();
 
         if (slot === 0) {
-          // Listening ASSIST challenge
+          // Listening ASSIST challenge (target -> English)
           const q = `"${v.term}"`;
           if (existingTexts.has(q.toLowerCase())) continue;
           existingTexts.add(q.toLowerCase());
@@ -4570,7 +4583,7 @@ function enrichCourseLessons(course: Course): Course {
             questionSubtext: v.pronunciation ?? null,
             speakText: v.term,
             speakAudioSrc: v.audioSrc ?? null,
-            order: lesson.challenges.length + extras.length + 1,
+            order: baseChallenges.length + extras.length + 1,
             challengeOptions: rotated.map((opt, oi) => ({
               id: makeDetOptId(oi),
               challengeId: cid,
@@ -4594,7 +4607,7 @@ function enrichCourseLessons(course: Course): Course {
             question: q,
             questionSubtext: null,
             speakText: null,
-            order: lesson.challenges.length + extras.length + 1,
+            order: baseChallenges.length + extras.length + 1,
             acceptedAnswers: cleanAnswerVariants(v.term, v.pronunciation),
             displayAnswer: v.pronunciation
               ? `${v.term} (${v.pronunciation})`
@@ -4605,8 +4618,8 @@ function enrichCourseLessons(course: Course): Course {
             challengeOptions: [],
           });
           extraIdx++;
-        } else {
-          // Target-phrase SELECT recognition challenge
+        } else if (slot === 2) {
+          // Target-phrase SELECT recognition challenge (English -> target)
           const q = `Which expression means "${v.meaning}"?`;
           if (existingTexts.has(q.toLowerCase())) continue;
           existingTexts.add(q.toLowerCase());
@@ -4624,7 +4637,7 @@ function enrichCourseLessons(course: Course): Course {
             lessonId: lesson.id,
             type: "SELECT",
             question: q,
-            order: lesson.challenges.length + extras.length + 1,
+            order: baseChallenges.length + extras.length + 1,
             challengeOptions: rotated.map((opt, oi) => ({
               id: makeDetOptId(oi),
               challengeId: cid,
@@ -4636,12 +4649,72 @@ function enrichCourseLessons(course: Course): Course {
             })),
           });
           extraIdx++;
+        } else if (slot === 3) {
+          // Spoken pronunciation drill on a fresh vocab entry
+          const speakKey = `speak:${v.term.toLowerCase()}`;
+          if (
+            existingTexts.has(v.term.toLowerCase()) ||
+            existingTexts.has(speakKey)
+          ) {
+            continue;
+          }
+          existingTexts.add(speakKey);
+          extras.push({
+            id: cid,
+            lessonId: lesson.id,
+            type: "SPEAK",
+            question: v.term,
+            questionSubtext: v.pronunciation ?? null,
+            speakText: v.term,
+            speakAudioSrc: v.audioSrc ?? null,
+            order: baseChallenges.length + extras.length + 1,
+            acceptedAnswers: cleanAnswerVariants(v.term, v.pronunciation),
+            displayAnswer: v.pronunciation
+              ? `${v.term} (${v.pronunciation})`
+              : v.term,
+            hint: v.meaning,
+            challengeOptions: [],
+          });
+          extraIdx++;
+        } else {
+          // Meaning recognition SELECT challenge (target -> English)
+          const q = `What does "${v.term}" mean?`;
+          if (existingTexts.has(q.toLowerCase())) continue;
+          existingTexts.add(q.toLowerCase());
+          const d1 = vocab[(vocab.indexOf(v) + 1) % vocab.length];
+          const d2 = vocab[(vocab.indexOf(v) + 3) % vocab.length];
+          const rawOpts = [
+            { text: v.meaning, correct: true },
+            { text: d1.meaning, correct: false },
+            { text: d2.meaning, correct: false },
+          ];
+          const shift = (lesson.id + extraIdx + 2) % 3;
+          const rotated = rawOpts.map((_, i) => rawOpts[(i + shift) % 3]);
+          extras.push({
+            id: cid,
+            lessonId: lesson.id,
+            type: "SELECT",
+            question: q,
+            questionSubtext: v.pronunciation ?? null,
+            speakText: v.term,
+            order: baseChallenges.length + extras.length + 1,
+            challengeOptions: rotated.map((opt, oi) => ({
+              id: makeDetOptId(oi),
+              challengeId: cid,
+              text: opt.text,
+              pronunciation: null,
+              correct: opt.correct,
+              imageSrc: null,
+              audioSrc: null,
+            })),
+          });
+          extraIdx++;
         }
       }
 
       return {
         ...lesson,
-        challenges: [...lesson.challenges, ...extras],
+        challenges: [...baseChallenges, ...extras],
       };
     });
 
@@ -4750,7 +4823,7 @@ export function buildHardTestOutChallenges(unit: Unit): Challenge[] {
     (a, b) => priorityOrder[a.type] - priorityOrder[b.type]
   );
 
-  const targetCount = Math.min(7, Math.max(finalLesson.challenges.length, 6));
+  const targetCount = Math.min(10, Math.max(finalLesson.challenges.length, 10));
   for (const ch of sortedEarlier) {
     if (picked.length >= targetCount) break;
     if (!pickedIds.has(ch.id)) {
@@ -4767,7 +4840,7 @@ export function buildHardTestOutChallenges(unit: Unit): Challenge[] {
  * - Strips hints & pronunciation transliteration aids across all challenges
  * - Upgrades easy multiple-choice SELECT items into active TYPE recall
  * - Adds an extra distractor tile to WORD_BANK challenges
- * - Orders hardest recall exercises cleanly (6–7 challenges per Ace run)
+ * - Orders hardest recall exercises cleanly (up to 10 challenges per Ace run)
  */
 export function buildAceLessonChallenges(lesson: Lesson, unit?: Unit): Challenge[] {
   const transformed: Challenge[] = lesson.challenges.map((ch, idx) => {
@@ -4891,7 +4964,7 @@ export function buildAceLessonChallenges(lesson: Lesson, unit?: Unit): Challenge
     .sort(
       (a, b) => acePriority[a.ch.type] - acePriority[b.ch.type] || a.idx - b.idx
     )
-    .slice(0, 7)
+    .slice(0, 10)
     .map(({ ch }) => ch);
 }
 

@@ -436,7 +436,7 @@ export function App() {
                 <p className="mt-2 text-[11px] font-medium text-slate-600">
                   {aceModeToggle
                     ? "⚡ Hard Mode active: No hints, upgraded typed recall, max 1 mistake (0 hearts lost on fail) for Gold Crown & +60 XP!"
-                    : "Each lesson has 6–8 exercises. Switch to ⚡ Ace Mode to test true mastery with zero hints."}
+                    : "Each lesson packs 10–12 exercises. Switch to ⚡ Ace Mode to test true mastery with zero hints."}
                 </p>
               </div>
 

@@ -104,20 +104,32 @@ export const Quiz = ({
     ACE_LESSON_BONUS_XP + ACE_FLAWLESS_EXTRA_XP
   );
 
-  const [queue, setQueue] = useState<NormalizedChallenge[]>(() => {
+  const { initialQueue, initialCompletedCount } = useMemo(() => {
     if (isStrictMode || initialPercentage === 100) {
-      return initialLessonChallenges;
+      return { initialQueue: initialLessonChallenges, initialCompletedCount: 0 };
     }
     const remaining = initialLessonChallenges.filter((ch) => !ch.completed);
-    return remaining.length > 0 ? remaining : initialLessonChallenges;
-  });
+    if (remaining.length === 0) {
+      return { initialQueue: initialLessonChallenges, initialCompletedCount: 0 };
+    }
+    if (remaining.length < Math.min(6, initialLessonChallenges.length)) {
+      const done = initialLessonChallenges.filter((ch) => ch.completed);
+      return {
+        initialQueue: [...remaining, ...done],
+        initialCompletedCount: 0,
+      };
+    }
+    return {
+      initialQueue: remaining,
+      initialCompletedCount: initialLessonChallenges.length - remaining.length,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [queue, setQueue] = useState<NormalizedChallenge[]>(initialQueue);
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [completedCount, setCompletedCount] = useState(() =>
-    isStrictMode || initialPercentage === 100
-      ? 0
-      : initialLessonChallenges.filter((ch) => ch.completed).length
-  );
+  const [completedCount, setCompletedCount] = useState(initialCompletedCount);
   const [totalAttempts, setTotalAttempts] = useState(0);
   const [correctAttempts, setCorrectAttempts] = useState(0);
   const [combo, setCombo] = useState(0);

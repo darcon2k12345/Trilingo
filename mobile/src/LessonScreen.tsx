@@ -122,18 +122,34 @@ export function LessonScreen({
   const [lessonTitle] = useState(
     hardTestOutUnit ? `${hardTestOutUnit.title}: ${lesson.title}` : lesson.title
   );
-  const [queue, setQueue] = useState<Challenge[]>(() => {
-    if (isStrictMode || initialIsPractice) return initialChallenges;
+  const { initialQueue, initialCompletedCount } = useMemo(() => {
+    if (isStrictMode || initialIsPractice) {
+      return { initialQueue: initialChallenges, initialCompletedCount: 0 };
+    }
     const remaining = initialChallenges.filter((ch) => !completedSet.has(ch.id));
-    return remaining.length > 0 ? remaining : initialChallenges;
-  });
+    if (remaining.length === 0) {
+      return { initialQueue: initialChallenges, initialCompletedCount: 0 };
+    }
+    // Never present a tiny 1–5 question stub (e.g., after expanding lesson length or resuming near the end):
+    // play uncompleted exercises first followed by review exercises for a full-length session.
+    if (remaining.length < Math.min(6, initialChallenges.length)) {
+      const done = initialChallenges.filter((ch) => completedSet.has(ch.id));
+      return {
+        initialQueue: [...remaining, ...done],
+        initialCompletedCount: 0,
+      };
+    }
+    return {
+      initialQueue: remaining,
+      initialCompletedCount: initialChallenges.length - remaining.length,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [queue, setQueue] = useState<Challenge[]>(initialQueue);
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [completedCount, setCompletedCount] = useState(() =>
-    isStrictMode || initialIsPractice
-      ? 0
-      : initialChallenges.filter((ch) => completedSet.has(ch.id)).length
-  );
+  const [completedCount, setCompletedCount] = useState(initialCompletedCount);
   const [strikesLeft, setStrikesLeft] = useState(maxStrikes);
   const [mistakes, setMistakes] = useState(0);
   const [strictFailed, setStrictFailed] = useState(false);
